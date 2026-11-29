@@ -1490,3 +1490,94 @@ document.addEventListener("visibilitychange", function() {
         keepScreenAwakeNow();
     }
 });
+// ১১. স্মার্ট কাস্টম "অ্যাপ ইনস্টল করুন" ব্যানার (সাইটের থিমের সাথে সামঞ্জস্যপূর্ণ)
+var deferredInstallPrompt = null;
+
+function isAppAlreadyInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function createCustomInstallBanner() {
+    if (isAppAlreadyInstalled() || document.getElementById('kp-install-banner')) return;
+
+    var banner = document.createElement('div');
+    banner.id = 'kp-install-banner';
+    banner.style.cssText = [
+        'position: fixed',
+        'bottom: 16px',
+        'left: 50%',
+        'transform: translateX(-50%)',
+        'width: 92%',
+        'max-width: 480px',
+        'background: linear-gradient(135deg, #008080, #16a085)',
+        'color: #ffffff',
+        'padding: 12px 16px',
+        'border-radius: 14px',
+        'box-shadow: 0 8px 25px rgba(0, 128, 128, 0.35)',
+        'border: 2px solid #f1c40f',
+        'display: flex',
+        'align-items: center',
+        'justify-content: space-between',
+        'gap: 10px',
+        'z-index: 99999',
+        'font-family: inherit'
+    ].join(';');
+
+    banner.innerHTML =
+        '<div style="display:flex; align-items:center; gap:10px; text-align:left;">' +
+            '<img src="icon-512.png" alt="Logo" style="width:42px; height:42px; border-radius:10px; background:#ffffff; padding:2px; object-fit:contain;">' +
+            '<div>' +
+                '<div style="font-weight:bold; font-size:15px; line-height:1.2;">কুরআনের পাখি অ্যাপ</div>' +
+                '<div style="font-size:12px; opacity:0.92; margin-top:2px;">দ্রুত ও ফুল-স্ক্রিন ব্যবহারের জন্য ইনস্টল করুন</div>' +
+            '</div>' +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">' +
+            '<button id="kp-install-now-btn" style="background:#ffffff; color:#008080; border:none; padding:8px 14px; border-radius:20px; font-size:13px; font-weight:bold; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.15);">📲 ইনস্টল</button>' +
+            '<button id="kp-install-close-btn" title="বন্ধ করুন" style="background:rgba(0,0,0,0.2); color:#ffffff; border:none; width:26px; height:26px; border-radius:50%; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center;">×</button>' +
+        '</div>';
+
+    document.body.appendChild(banner);
+
+    document.getElementById('kp-install-close-btn').onclick = function() {
+        banner.style.display = 'none';
+    };
+
+    document.getElementById('kp-install-now-btn').onclick = async function() {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            var choice = await deferredInstallPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+                banner.style.display = 'none';
+            }
+            deferredInstallPrompt = null;
+        } else {
+            var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+            if (isIOS) {
+                alert("আইফোনে ইনস্টল করতে নিচের Share (↑) বাটনে ট্যাপ করে 'Add to Home Screen' সিলেক্ট করুন।");
+            } else {
+                alert("অ্যাপটি ইনস্টল করতে ব্রাউজারের ওপরের ডানপাশের থ্রি-ডট মেনু (⋮) থেকে 'Install app' বা 'Add to Home screen' অপশনে ক্লিক করুন।");
+            }
+        }
+    };
+}
+
+// ব্রাউজার ইনস্টল ইভেন্ট ধরলে ব্যানার দেখানো
+window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    createCustomInstallBanner();
+});
+
+// কুলডাউন পিরিয়ড থাকলেও ২ সেকেন্ড পর ভিজিটরকে ব্যানার দেখানো (যদি অ্যাপটি ইনস্টল করা না থাকে)
+window.addEventListener('load', function() {
+    if (!isAppAlreadyInstalled()) {
+        setTimeout(createCustomInstallBanner, 2000);
+    }
+});
+
+// অ্যাপ ইনস্টল সম্পন্ন হওয়ার সাথে সাথে ব্যানারটি স্থায়ীভাবে সরিয়ে ফেলা
+window.addEventListener('appinstalled', function() {
+    var b = document.getElementById('kp-install-banner');
+    if (b) b.style.display = 'none';
+    deferredInstallPrompt = null;
+});
