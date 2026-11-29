@@ -1461,3 +1461,83 @@ document.addEventListener("click", function(e) {
         }
     });
 });
+// ১০. শুধুমাত্র মোবাইলে স্টপওয়াচ ও টাইমার চালু থাকা অবস্থায় ডিসপ্লে অন রাখা
+var appWakeLock = null;
+var mobileNoSleepTimer = null;
+
+// ডিভাইসটি মোবাইল কি না তা যাচাই করা
+function isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+           (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+}
+
+async function enableMobileWakeLock() {
+    if (!isMobileDevice()) return; // পিসি হলে কিছু করবে না
+
+    // ১. আধুনিক মোবাইল ব্রাউজারের Screen Wake Lock API
+    try {
+        if ('wakeLock' in navigator && !appWakeLock) {
+            appWakeLock = await navigator.wakeLock.request('screen');
+            appWakeLock.addEventListener('release', function() {
+                appWakeLock = null;
+            });
+        }
+    } catch (err) {}
+
+    // ২. অ্যান্ড্রয়েড APK (WebView) ব্যাকআপ: ফোনকে সক্রিয় রাখার সূক্ষ্ম পিং
+    if (!mobileNoSleepTimer) {
+        mobileNoSleepTimer = setInterval(function() {
+            if (document.visibilityState === "visible") {
+                window.dispatchEvent(new Event("touchstart"));
+            }
+        }, 15000);
+    }
+}
+
+function disableMobileWakeLock() {
+    if (appWakeLock) {
+        appWakeLock.release().then(function() {
+            appWakeLock = null;
+        }).catch(function() {});
+    }
+    if (mobileNoSleepTimer) {
+        clearInterval(mobileNoSleepTimer);
+        mobileNoSleepTimer = null;
+    }
+}
+
+// স্টপওয়াচ বা টাইমারের Start, Pause, Reset বা Close বাটনে ক্লিক করলে শুধুমাত্র মোবাইলে ডিসপ্লে নিয়ন্ত্রণ
+document.addEventListener("click", function(e) {
+    if (!isMobileDevice()) return;
+
+    var swSec = document.getElementById('stopwatch-section');
+    if (!swSec) return;
+
+    var btn = e.target.closest("button");
+    if (btn && swSec.contains(btn)) {
+        var btnText = (btn.innerText || "").trim().toLowerCase();
+        if (btnText.indexOf("start") !== -1 || btnText.indexOf("resume") !== -1) {
+            enableMobileWakeLock();
+        } else if (btnText.indexOf("pause") !== -1 || btnText.indexOf("stop") !== -1 || btnText.indexOf("reset") !== -1 || btnText === "×" || btnText === "x") {
+            disableMobileWakeLock();
+        }
+    }
+});
+
+// মোবাইলে অ্যাপ মিনিমাইজ করে পুনরায় ফিরলে টাইমার চালু থাকলে ডিসপ্লে আবার অন রাখা
+document.addEventListener("visibilitychange", function() {
+    if (!isMobileDevice()) return;
+
+    var swSec = document.getElementById('stopwatch-section');
+    if (document.visibilityState === "visible" && swSec && swSec.style.display === "block") {
+        var btns = swSec.querySelectorAll("button");
+        btns.forEach(function(b) {
+            var txt = (b.innerText || "").trim().toLowerCase();
+            if (txt.indexOf("pause") !== -1 || txt.indexOf("stop") !== -1) {
+                enableMobileWakeLock();
+            }
+        });
+    } else if (document.visibilityState !== "visible") {
+        disableMobileWakeLock();
+    }
+});
