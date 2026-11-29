@@ -1461,20 +1461,32 @@ document.addEventListener("click", function(e) {
         }
     });
 });
-// ১০. মোবাইলে টাইমার চলাকালীন ডিসপ্লে অন রাখা (NoSleep.js CDN)
-var noSleepScript = document.createElement("script");
-noSleepScript.src = "https://cloudflare.com";
-document.head.appendChild(noSleepScript);
+// ১০. ক্রোম ব্রাউজার ও PWA অ্যাপে ডিসপ্লে অন রাখা (Direct Wake Lock API)
+var screenLockObj = null;
 
-var mobileNoSleep = null;
-document.addEventListener("click", function(e) {
-    if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
+async function keepScreenAwakeNow() {
+    try {
+        if ('wakeLock' in navigator && !screenLockObj) {
+            screenLockObj = await navigator.wakeLock.request('screen');
+            screenLockObj.addEventListener('release', function() {
+                screenLockObj = null;
+            });
+        }
+    } catch (e) {}
+}
+
+// স্টপওয়াচ সেকশনের ভেতরে যেকোনো ক্লিক করলেই ডিসপ্লে জাগিয়ে রাখা
+document.addEventListener("pointerdown", function(e) {
     var swSec = document.getElementById('stopwatch-section');
-    var btn = e.target.closest("button");
-    if (!swSec || !btn || !swSec.contains(btn) || typeof NoSleep === "undefined") return;
+    if (swSec && swSec.style.display === "block") {
+        keepScreenAwakeNow();
+    }
+});
 
-    if (!mobileNoSleep) mobileNoSleep = new NoSleep();
-    var txt = (btn.innerText || "").trim().toLowerCase();
-    if (txt.indexOf("start") !== -1 || txt.indexOf("resume") !== -1) mobileNoSleep.enable();
-    else if (txt.indexOf("pause") !== -1 || txt.indexOf("stop") !== -1 || txt.indexOf("reset") !== -1 || txt === "×") mobileNoSleep.disable();
+// অ্যাপ মিনিমাইজ করে ফিরলে পুনরায় ডিসপ্লে লক সক্রিয় করা
+document.addEventListener("visibilitychange", function() {
+    var swSec = document.getElementById('stopwatch-section');
+    if (document.visibilityState === "visible" && swSec && swSec.style.display === "block") {
+        keepScreenAwakeNow();
+    }
 });
