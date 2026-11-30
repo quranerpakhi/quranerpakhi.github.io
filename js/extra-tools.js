@@ -1121,12 +1121,24 @@ function toggleSudokuPause() {
     sdkPaused = !sdkPaused;
     saveSudokuState();
     updateSudokuTimerDisplay();
+
     var board = document.getElementById('sudoku-board');
-    if (board) {
-        board.style.opacity = sdkPaused ? "0.15" : "1";
-        board.style.pointerEvents = sdkPaused ? "none" : "auto";
+    if (!board) return;
+
+    var oldOverlay = document.getElementById('sudoku-pause-overlay');
+    if (oldOverlay) oldOverlay.remove();
+
+    if (sdkPaused) {
+        board.style.position = "relative";
+        var overlay = document.createElement('div');
+        overlay.id = 'sudoku-pause-overlay';
+        overlay.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; background:#008080; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:50; font-size:18px; font-weight:bold; cursor:pointer;';
+        overlay.innerHTML = '<div style="font-size:38px; margin-bottom:8px;">⏸️</div><div>খেলা বিরতিতে আছে</div><div style="font-size:13px; font-weight:normal; margin-top:6px; opacity:0.9;">আবার শুরু করতে এখানে বা ▶️ বাটনে চাপুন</div>';
+        overlay.onclick = toggleSudokuPause;
+        board.appendChild(overlay);
     }
 }
+
 
 function toggleSudoku() {
     var sec = document.getElementById('sudoku-section');
@@ -1140,21 +1152,18 @@ function toggleSudoku() {
         sec.style.display = 'block';
         sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (sdkSolution.length === 0) {
-            // সেভ করা খেলা থাকলে সেটি লোড করবে, না থাকলে নতুন শুরু করবে
             if (!loadSavedSudokuState()) {
                 startNewSudoku();
             }
         } else if (!sdkGameOver) {
             sdkPaused = false;
-            var board = document.getElementById('sudoku-board');
-            if (board) {
-                board.style.opacity = "1";
-                board.style.pointerEvents = "auto";
-            }
+            var oldOverlay = document.getElementById('sudoku-pause-overlay');
+            if (oldOverlay) oldOverlay.remove();
             runSudokuTimer();
         }
     }
 }
+
 
 function toggleSudokuNumerals() {
     sdkUseArabic = !sdkUseArabic;
