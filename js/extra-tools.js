@@ -1433,10 +1433,15 @@ function checkSudokuWin() {
         '</div>';
 }
 
-// ব্রাউজার বা অ্যাপ হঠাৎ বন্ধ করার মুহূর্তেও খেলার অবস্থা সেভ রাখা
-window.addEventListener("beforeunload", function() {
-    saveSudokuState();
+// মোবাইল অ্যাপ মিনিমাইজ বা বন্ধ করার মুহূর্তেই তাৎক্ষণিক অটো-সেভ নিশ্চিত করা
+document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "hidden") {
+        saveSudokuState();
+    }
 });
+window.addEventListener("pagehide", saveSudokuState);
+window.addEventListener("beforeunload", saveSudokuState);
+
 // ওপরের যেকোনো বাটন (ক্লাস নোট, অভিধান, কুরআন, দোআ ইত্যাদি) ক্লিক করলে নিচের অতিরিক্ত সেকশনগুলো অটো বন্ধ করা
 document.addEventListener("click", function(e) {
     var btn = e.target.closest(".opt-btn");
