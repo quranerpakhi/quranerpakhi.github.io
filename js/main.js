@@ -25,7 +25,11 @@ function closeAllSections(exceptId) {
         'about-section',
         'contact-section',
         'prayer-section',
-        'stopwatch-section'
+        'stopwatch-section',
+        'sarf-section',
+        'qibla-section',
+        'quiz-section',
+        'sudoku-section'
     ];
 
     allSectionIds.forEach(function(id) {
@@ -139,18 +143,155 @@ function clearArabicInput() {
     inputField.focus();
 }
 
-// ৬. নিজস্ব বিশেষ শব্দের তালিকা
+// আরবী হরকত/তাশকীল বাদ দিয়ে নরমালাইজ করার হেল্পার
+function normalizeArabic(text) {
+    return (text || "")
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .trim();
+}
+
+// একাধিক অর্থকে আলাদা তালিকায় ভাগ করার হেল্পার
+function splitMeanings(text) {
+    if (!text) return [];
+    return text
+        .split(/[\/,|;]+/)
+        .map(function(s) { return s.trim(); })
+        .filter(Boolean);
+}
+
+// ৬. নিজস্ব বিশেষ শব্দের তালিকা (বচন ও একাধিক অর্থসহ)
 var customDictionary = {
-    "تَلْقَفُ": { bn: "গিলে ফেলা / লুফে নেওয়া", en: "swallows / devours", pos: "ক্রিয়া (Verb)" },
-    "تَلۡقَفُ": { bn: "গিলে ফেলা / লুফে নেওয়া", en: "swallows / devours", pos: "ক্রিয়া (Verb)" },
-    "تلقف": { bn: "গিলে ফেলা / লুফে নেওয়া", en: "swallows / devours", pos: "ক্রিয়া (Verb)" },
-    "عَصَاكَ": { bn: "তোমার লাঠি", en: "your staff / stick", pos: "বিশেষ্য (Noun)" },
-    "عصاك": { bn: "তোমার লাঠি", en: "your staff / stick", pos: "বিশেষ্য (Noun)" },
-    "يَأْفِكُونَ": { bn: "তারা মিথ্যা রচনা করে / ভেল্কিবাজি করে", en: "they falsify / invent", pos: "ক্রিয়া (Verb)" },
-    "يَأۡفِكُونَ": { bn: "তারা মিথ্যা রচনা করে / ভেল্কিবাজি করে", en: "they falsify / invent", pos: "ক্রিয়া (Verb)" },
-    "مَا يَأْفِكُونَ": { bn: "তারা যা মিথ্যা রচনা করছে", en: "what they falsify", pos: "বাক্যাংশ (Phrase)" },
-    "مَا يَأۡفِكُونَ": { bn: "তারা যা মিথ্যা রচনা করছে", en: "what they falsify", pos: "বাক্যাংশ (Phrase)" }
+    "كتاب": {
+        arVowel: "كِتَابٌ",
+        root: "ك - ت - ب",
+        bnPrimary: "একটি বই",
+        bnMeanings: ["একটি বই", "গ্রন্থ / কিতাব", "লিখিত বিধান বা দলিল"],
+        en: "a book / scripture",
+        pos: "বিশেষ্য (একবচন / মুযাক্কার)",
+        dual: { ar: "كِتَابَانِ / كِتَابَيْنِ", bn: "দুটি বই" },
+        plural: { ar: "كُتُبٌ", bn: "অনেকগুলো বই / কিতাবসমূহ" },
+        example: { ar: "هَذَا كِتَابٌ مُفِيدٌ", bn: "এটি একটি উপকারী বই।" }
+    },
+    "كتابان": {
+        arVowel: "كِتَابَانِ",
+        root: "ك - ت - ب",
+        bnPrimary: "দুটি বই",
+        bnMeanings: ["দুটি বই (রফা অবস্থা)", "দুটি গ্রন্থ"],
+        en: "two books",
+        pos: "বিশেষ্য (দ্বিবচন / মুযাক্কার)",
+        singular: { ar: "كِتَابٌ", bn: "একটি বই" },
+        plural: { ar: "كُتُبٌ", bn: "অনেকগুলো বই" }
+    },
+    "كتب": {
+        arVowel: "كُتُبٌ",
+        root: "ك - ت - ب",
+        bnPrimary: "অনেকগুলো বই",
+        bnMeanings: ["অনেকগুলো বই", "কিতাবসমূহ / গ্রন্থাবলি"],
+        en: "books",
+        pos: "বিশেষ্য (বহুবচন)",
+        singular: { ar: "كِتَابٌ", bn: "একটি বই" },
+        dual: { ar: "كِتَابَانِ / كِتَابَيْنِ", bn: "দুটি বই" }
+    },
+    "تَلْقَفُ": {
+        bnPrimary: "গিলে ফেলা / লুফে নেওয়া",
+        bnMeanings: ["গিলে ফেলা", "লুফে নেওয়া"],
+        en: "swallows / devours",
+        pos: "ক্রিয়া (Verb)"
+    },
+    "عَصَاكَ": {
+        bnPrimary: "তোমার একটি লাঠি",
+        bnMeanings: ["তোমার লাঠি", "তোমার হাতের ছড়ি"],
+        en: "your staff / stick",
+        pos: "বিশেষ্য (Noun)"
+    },
+    "يَأْفِكُونَ": {
+        bnPrimary: "তারা মিথ্যা রচনা করে",
+        bnMeanings: ["তারা মিথ্যা রচনা করে", "ভেল্কিবাজি করে"],
+        en: "they falsify / invent",
+        pos: "ক্রিয়া (Verb)"
+    },
+    "مَا يَأْفِكُونَ": {
+        bnPrimary: "তারা যা মিথ্যা রচনা করছে",
+        bnMeanings: ["তারা যা মিথ্যা রচনা করছে"],
+        en: "what they falsify",
+        pos: "বাক্যাংশ (Phrase)"
+    }
 };
+
+function findCustomEntry(rawWord) {
+    if (customDictionary.hasOwnProperty(rawWord)) {
+        return customDictionary[rawWord];
+    }
+    var normTarget = normalizeArabic(rawWord);
+    for (var key in customDictionary) {
+        if (customDictionary.hasOwnProperty(key) && normalizeArabic(key) === normTarget) {
+            return customDictionary[key];
+        }
+    }
+    return null;
+}
+
+function findBanglaCustomMatches(query) {
+    var q = query.trim().toLowerCase();
+    var matches = [];
+    for (var key in customDictionary) {
+        if (!customDictionary.hasOwnProperty(key)) continue;
+        var entry = customDictionary[key];
+        var hay = [entry.bnPrimary || ""].concat(entry.bnMeanings || []).join(" ").toLowerCase();
+        if (hay.indexOf(q) !== -1) {
+            matches.push({ key: key, entry: entry });
+        }
+    }
+    return matches;
+}
+
+function renderCustomDictCard(entry, fallbackKey) {
+    var meanings = (entry.bnMeanings && entry.bnMeanings.length) ? entry.bnMeanings : [entry.bnPrimary];
+    var meaningsHtml = meanings.length > 1
+        ? '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
+          meanings.map(function(m) { return '<li>' + m + '</li>'; }).join('') + '</ul>'
+        : '';
+
+    var forms = [];
+    if (entry.singular) forms.push('একবচন: <strong>' + entry.singular.ar + '</strong> (' + entry.singular.bn + ')');
+    if (entry.dual) forms.push('দ্বিবচন: <strong>' + entry.dual.ar + '</strong> (' + entry.dual.bn + ')');
+    if (entry.plural) forms.push('বহুবচন: <strong>' + entry.plural.ar + '</strong> (' + entry.plural.bn + ')');
+
+    var html = '<div style="display:block; margin-bottom:6px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + entry.bnPrimary + '</span></div>';
+    if (entry.arVowel || entry.root) {
+        html += '<div style="font-size:14px; color:#666; margin-bottom:8px;">' +
+            (entry.arVowel ? 'হরকতসহ: <strong style="font-size:18px; color:#2c3e50;">' + entry.arVowel + '</strong>' : '') +
+            (entry.root ? ' &nbsp;|&nbsp; মূল (Root): <strong>' + entry.root + '</strong>' : '') +
+        '</div>';
+    }
+    html += meaningsHtml;
+    if (forms.length) {
+        html += '<div style="background:#f8fcfb; border:1px solid #d5ece7; border-radius:8px; padding:10px 12px; margin:10px 0; font-size:14px; color:#1a252f; text-align:right;">' +
+            forms.join(' &nbsp;•&nbsp; ') + '</div>';
+    }
+    if (entry.en) {
+        html += '<div style="display:block; font-size:17px; color:#1e8449; margin-bottom:4px;">ইংরেজি অর্থ: <strong>' + entry.en + '</strong></div>';
+    }
+    if (entry.pos) {
+        html += '<div style="display:block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + entry.pos + '</strong></div>';
+    }
+    if (entry.example) {
+        html += '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e0e0e0; font-size:15px; color:#2c3e50;">' +
+            '<div style="font-size:20px; font-weight:bold;">' + entry.example.ar + '</div>' +
+            '<div style="color:#008080;">' + entry.example.bn + '</div></div>';
+    }
+    return html;
+}
+
+function selectDictWord(word) {
+    var inputField = document.getElementById('arabic-input');
+    if (!inputField) return;
+    inputField.value = word;
+    autoSearchArabic();
+}
 
 // ৭. আরবী থেকে নির্ভুল বাংলা ও ইংরেজি অর্থ বের করার মূল ফাংশন
 async function searchArabicWord() {
@@ -180,14 +321,25 @@ async function searchArabicWord() {
 
     // ১. বাংলা থেকে আরবী ও ইংরেজি অর্থ
     if (isBangla) {
+        var bnMatches = findBanglaCustomMatches(rawWord);
         resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>আরবী অর্থ খোঁজা হচ্ছে...</span>";
         var arText = await getGoogleTranslation("bn", "ar", rawWord);
         var enText = await getGoogleTranslation("bn", "en", rawWord);
 
-        if (arText) {
-            var html = '<div style="display: block; margin-bottom: 8px;">আরবী অর্থ: <span style="color:#d35400; font-size:28px; font-weight:bold;">' + arText + '</span></div>';
+        if (arText || bnMatches.length) {
+            var html = '';
+            if (arText) {
+                html += '<div style="display: block; margin-bottom: 8px;">আরবী অর্থ: <span style="color:#d35400; font-size:28px; font-weight:bold;">' + arText + '</span></div>';
+            }
             if (enText) {
-                html += '<div style="display: block; font-size:17px; color:#1e8449;">ইংরেজি অর্থ: <strong>' + enText + '</strong></div>';
+                html += '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom:8px;">ইংরেজি অর্থ: <strong>' + enText + '</strong></div>';
+            }
+            if (bnMatches.length) {
+                html += '<div style="margin-top:10px; font-size:14px; color:#2c3e50;">সংশ্লিষ্ট শব্দ (বচনসহ): ' +
+                    bnMatches.map(function(m) {
+                        return '<button type="button" onclick="selectDictWord(\'' + m.key + '\')" style="margin:3px; padding:4px 10px; border-radius:16px; border:1px solid #008080; background:#f0f7f7; color:#006666; cursor:pointer; font-weight:600;">' +
+                            m.key + ' — ' + m.entry.bnPrimary + '</button>';
+                    }).join('') + '</div>';
             }
             resultDiv.innerHTML = html;
         } else {
@@ -196,16 +348,14 @@ async function searchArabicWord() {
         return;
     }
 
-    // ২. নিজস্ব বিশেষ শব্দের তালিকা
-    if (typeof customDictionary !== "undefined" && customDictionary.hasOwnProperty(rawWord)) {
-        var item = customDictionary[rawWord];
-        resultDiv.innerHTML = '<div style="display: block; margin-bottom: 8px;">বাংলা অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + item.bn + '</span></div>' +
-            '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom: 5px;">ইংরেজি অর্থ: <strong>' + item.en + '</strong></div>' +
-            '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + item.pos + '</strong></div>';
+    // ২. নিজস্ব বিশেষ শব্দের তালিকা (হরকত-সহনশীল)
+    var customEntry = findCustomEntry(rawWord);
+    if (customEntry) {
+        resultDiv.innerHTML = renderCustomDictCard(customEntry, rawWord);
         return;
     }
 
-    // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ (সব ধরনের ক্রিয়াপদ ও বহুবচন নিখুঁতভাবে চেনার লজিকসহ)
+    // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ
     resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>সঠিক অর্থ খোঁজা হচ্ছে...</span>";
 
     var hasTanweenOrAl = /[\u064B\u064C\u064D]/.test(rawWord) || rawWord.indexOf("\u0627\u0644") === 0;
@@ -219,28 +369,22 @@ async function searchArabicWord() {
 
     if (rawWord.indexOf(" ") === -1) {
         if (hasTanweenOrAl) {
-            // তানবীন বা আলিফ-লাম থাকলে সেটি নিশ্চিতভাবেই বিশেষ্য (Noun)
             queryForEn = "\u0628\u0639\u0636 " + rawWord;
             posTag = "বিশেষ্য (Noun)";
         } else if (endsWithSukun && (isAmrAlif || firstChar === "\u062A")) {
-            // আদেশসূচক ক্রিয়া (আমর - যেমন: اُكْتُبْ বা اِقْرَأْ)
             queryForEn = "\u0623\u0646\u062A " + rawWord;
             pronounPrefix = "you";
             posTag = "আদেশসূচক ক্রিয়া (Amr)";
         } else if (firstChar === "\u0623") {
-            // মুতাকাল্লিম একবচন (যেমন: أَكْتُبُ - আমি লিখি)
             queryForEn = "\u0623\u0646\u0627 " + rawWord;
             pronounPrefix = "i";
         } else if (firstChar === "\u0646") {
-            // মুতাকাল্লিম বহুবচন (যেমন: نَكْتُبُ - আমরা লিখি)
             queryForEn = "\u0646\u062D\u0646 " + rawWord;
             pronounPrefix = "we";
         } else if (firstChar === "\u062A") {
-            // হাজির বা মুয়ান্নাস (যেমন: تَكْتُبُ - তুমি লেখো)
             queryForEn = "\u0623\u0646\u062A " + rawWord;
             pronounPrefix = "you";
         } else {
-            // গায়েব একবচন মাদি বা মুদারে (যেমন: كَتَبَ বা يَكْتُبُ)
             queryForEn = "\u0647\u0648 " + rawWord;
             pronounPrefix = "he";
         }
@@ -249,7 +393,6 @@ async function searchArabicWord() {
     var enFromAr = await getGoogleTranslation("ar", "en", queryForEn);
     var fullEnglishSentence = enFromAr;
 
-    // ক্রিয়াপদ নাকি বিশেষ্য তা যাচাই ও ইংরেজি অর্থ পরিষ্কার করা
     if (enFromAr && pronounPrefix) {
         var regexPronoun = new RegExp("^" + pronounPrefix + "\\s+", "i");
         if (regexPronoun.test(enFromAr)) {
@@ -258,7 +401,6 @@ async function searchArabicWord() {
         } else if (posTag === "আদেশসূচক ক্রিয়া (Amr)") {
             fullEnglishSentence = "you " + enFromAr;
         } else {
-            // ক্রিয়াপদ না হলে মূল শব্দের সাধারণ অর্থ নেবে
             enFromAr = await getGoogleTranslation("ar", "en", rawWord);
             fullEnglishSentence = enFromAr;
         }
@@ -267,8 +409,8 @@ async function searchArabicWord() {
         fullEnglishSentence = enFromAr;
     }
 
-    // বাংলা অর্থ বের করা (ক্রিয়াপদ হলে সর্বনামসহ অনুবাদ করে সর্বনাম বাদ দেবে, যাতে 'writes' বহুবচন না হয়ে 'লেখে' হয়)
     var bnFromAr = "";
+    var isSingularNoun = false;
     if (posTag.indexOf("ক্রিয়া") !== -1 && fullEnglishSentence) {
         var bnSentence = await getGoogleTranslation("en", "bn", fullEnglishSentence);
         bnFromAr = bnSentence.replace(/^(সে|তিনি|আমি|আমরা|তুমি|আপনি|তারা)\s+/g, "").trim();
@@ -278,6 +420,9 @@ async function searchArabicWord() {
             var lowerEn = enFromAr.toLowerCase();
             if (lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss") {
                 enForBangla = "many " + enFromAr;
+            } else if (!posTag) {
+                isSingularNoun = true;
+                enForBangla = "a " + enFromAr;
             }
         }
         bnFromAr = await getGoogleTranslation("en", "bn", enForBangla);
@@ -286,7 +431,16 @@ async function searchArabicWord() {
     }
 
     if (bnFromAr) {
-        var arHtml = '<div style="display: block; margin-bottom: 8px;">বাংলা অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + bnFromAr + '</span></div>';
+        var parts = splitMeanings(bnFromAr);
+        var primaryBn = parts[0] || bnFromAr;
+        if (isSingularNoun && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
+            primaryBn = "একটি " + primaryBn;
+        }
+        var arHtml = '<div style="display: block; margin-bottom: 8px;">বাংলা অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
+        if (parts.length > 1) {
+            arHtml += '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
+                parts.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
+        }
         if (enFromAr) {
             arHtml += '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom: 5px;">ইংরেজি অর্থ: <strong>' + enFromAr + '</strong></div>';
         }
@@ -315,8 +469,10 @@ function toggleContact() {
 // ইমেইলে ক্লিক করলে ঠিকানা কপি করার ফাংশন
 function copyEmail(event) {
     var email = "quranerpakhi@protonmail.com";
+    if (!navigator.clipboard) return;
     navigator.clipboard.writeText(email).then(function() {
         var btn = document.getElementById('email-copy-btn');
+        if (!btn) return;
         var originalText = btn.innerText;
         btn.innerText = "✓ ইমেইল কপি হয়েছে!";
         btn.style.backgroundColor = "#27ae60";
@@ -326,7 +482,7 @@ function copyEmail(event) {
             btn.style.backgroundColor = "";
             btn.style.color = "";
         }, 2500);
-    });
+    }).catch(function() {});
 }
 
 // প্রশ্ন ও উত্তর সেকশন খোলা এবং গুগল শিট থেকে উত্তরসহ প্রশ্ন লোড করা
@@ -345,7 +501,6 @@ function toggleQA() {
 async function loadQAFromSheet() {
     var container = document.getElementById('qa-list-container');
     
-    // কপি করার সময় লিংক যেন নষ্ট না হয় সেজন্য নিরাপদভাবে তৈরি করা হলো
     var sheetPath = "/spreadsheets/d/e/2PACX-1vQ39VRDr-0qn2eLHOBvr2iG1jLcsE--KIgXyWiQCptoB-6_n7uls1oYPrZkyVfbwVlrUzOb1u23tl2n/pub";
     var sheetUrl = new URL(sheetPath, "https://" + "docs." + "google." + "com");
     sheetUrl.searchParams.set("gid", "652661096");
@@ -467,6 +622,7 @@ function switchPaymentTab(method) {
 // নম্বর বা অ্যাকাউন্ট কপি করার ফাংশন
 function copyText(elementId, btnElement) {
     var textToCopy = document.getElementById(elementId).innerText.trim();
+    if (!navigator.clipboard) return;
     navigator.clipboard.writeText(textToCopy).then(function() {
         var originalText = btnElement.innerText;
         btnElement.innerText = "✓ কপি হয়েছে";
@@ -477,7 +633,7 @@ function copyText(elementId, btnElement) {
             btnElement.style.backgroundColor = "";
             btnElement.style.color = "";
         }, 2000);
-    });
+    }).catch(function() {});
 }
 
 // নামাজের সময়সূচি সেকশন খোলা ও বন্ধ করার ফাংশন
