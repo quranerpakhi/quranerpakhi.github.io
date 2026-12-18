@@ -564,16 +564,12 @@ async function searchArabicWord() {
     var isUncountableEn = /^(milk|water|honey|oil|rice|flour|sugar|salt|blood|air|fire|rain|snow|gold|silver|sand|bread|meat|tea|coffee)$/i.test(lowerEn.trim());
 
     if (!posTag && !isPluralEn && !isUncountableEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
-    primaryBn = "একটি " + primaryBn;
-}
-if (!posTag && !isPluralEn && !isUncountableEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
         primaryBn = "একটি " + primaryBn;
-    }
     }
 
     var lowerEnTrim = (enFromAr || "").trim().toLowerCase();
     var isImperativeOrVerbEn = /^(write|read|eat|drink|go|come|open|close|listen|speak|say|do|make|help|forgive|remember|worship|pray|stand|sit|look|see|take|give|keep|follow|fear|trust|thank|praise)$/i.test(lowerEnTrim);
-    var isImperativeBn = /(ুন|ো|াও|িস|করো|করুন|লিখুন|পড়ুন|দেখুন|শুনুন)$/.test((primaryBn || "").trim());
+    var isImperativeBn = /(ুন|ো|াও|িস|করো|করুন|লিখুন|পড়ুন|দেখুন|শুনুন)$/.test((primaryBn || "").trim());
 
     if (!posTag) {
         if (isImperativeOrVerbEn || isImperativeBn) {
@@ -583,7 +579,6 @@ if (!posTag && !isPluralEn && !isUncountableEn && primaryBn && primaryBn.indexOf
         }
     }
 
-    var arHtml = '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
     var arHtml = '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
     if (parts.length > 1) {
         arHtml += '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
@@ -595,7 +590,7 @@ if (!posTag && !isPluralEn && !isUncountableEn && primaryBn && primaryBn.indexOf
     if (posTag) {
         arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
     }
-    arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">API থেকে প্রাপ্ত প্রাথমিক অর্থ (বিস্তারিত বচন ও রুট কাস্টম তালিকায় যুক্ত করলে দেখাবে)।</div>';
+    arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">API থেকে প্রাপ্ত প্রাথমিক অর্থ (বিস্তারিত বচন ও রুট কাস্টম তালিকায় যুক্ত করলে দেখাবে)।</div>';
     resultDiv.innerHTML = arHtml;
 }
 
