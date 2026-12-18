@@ -319,9 +319,9 @@ function renderCustomDictCard(entry) {
         html += '<div style="display:block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + entry.pos + '</strong></div>';
     }
     if (entry.example) {
-        html += '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e0e0e0; font-size:15px; color:#2c3e50;">' +
-            '<div style="font-size:20px; font-weight:bold;">' + entry.example.ar + '</div>' +
-            '<div style="color:#008080;">' + entry.example.bn + '</div></div>';
+        html += '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e0e0e0; font-size:15px; color:#2c3e50; text-align:right;">' +
+            '<div dir="rtl" style="font-size:22px; font-weight:bold; font-family:\'Noto Naskh Arabic\', \'Amiri\', \'Traditional Arabic\', Tahoma, sans-serif;">' + entry.example.ar + '</div>' +
+            '<div style="color:#008080; text-align:center;">' + entry.example.bn + '</div></div>';
     }
     return html;
 }
