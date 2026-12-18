@@ -5,8 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>আরবী ভাষা শিক্ষা</title>
     <meta name="theme-color" content="#008080">
+    <link rel="icon" href="images/logo1.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="CSS/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="CSS/style.css?v=8">
 </head>
 <body>
 
@@ -60,7 +64,7 @@
             <p>যেকোনো আরবী বা বাংলা শব্দ লিখুন এবং সাথে সাথে অর্থ জানুন</p>
             
             <div class="search-box" style="position: relative; max-width: 550px; margin: 0 auto;">
-                <input type="text" id="arabic-input" oninput="autoSearchArabic()" placeholder="আরবী বা বাংলা শব্দ লিখুন (যেমন: كتاب অথবা বই)..." style="width: 100%; padding: 14px 40px 14px 18px; font-size: 18px; border-radius: 10px; border: 2px solid #ddd; outline: none; box-sizing: border-box;">
+                <input type="text" id="arabic-input" dir="auto" oninput="autoSearchArabic()" placeholder="আরবী বা বাংলা শব্দ লিখুন (যেমন: كتاب অথবা বই)..." style="width: 100%; padding: 14px 40px 14px 18px; font-size: 18px; border-radius: 10px; border: 2px solid #ddd; outline: none; box-sizing: border-box;">
                 <span id="clear-btn" onclick="clearArabicInput()" style="display: none; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #888; cursor: pointer;">&times;</span>
             </div>
 
@@ -351,7 +355,7 @@
     <!-- প্রফেশনাল Donate সেকশন -->
     <section id="donate-modal" class="contact-container" style="display: none; background: #f4f9f8; border-top: 2px solid #008080;">
         <div class="donate-pro-box" style="margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
-            <span onclick="closeDonateModal()" class="auth-close-btn" title="বন্ধ করুন">&times;</span>
+            <span onclick="closeDonateModal()" class="close-modal auth-close-btn" title="বন্ধ করুন">&times;</span>
             
             <div class="donate-pro-grid">
                 <div class="payment-sidebar">
@@ -426,7 +430,7 @@
       }
     </script>
 
-    <script src="js/main.js?v=6"></script>
-    <script src="js/extra-tools.js"></script>
+    <script src="js/main.js?v=8"></script>
+    <script src="js/extra-tools.js?v=8"></script>
 </body>
 </html>
