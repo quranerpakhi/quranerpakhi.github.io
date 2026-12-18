@@ -275,14 +275,43 @@ var customDictionary = {
         bnMeanings: ["তারা যা মিথ্যা রচনা করছে"],
         en: "what they falsify",
         pos: "বাক্যাংশ (Phrase)"
+    },
+    "كَتَبَ": {
+        arVowel: "كَتَبَ",
+        root: "ك - ت - ب",
+        bnPrimary: "সে লিখেছে / তিনি লিখেছেন",
+        bnMeanings: ["সে লিখেছে / তিনি লিখেছেন (মাযী)", "লিপিবদ্ধ করেছেন"],
+        en: "he wrote",
+        pos: "ক্রিয়া (মাযী / একবচন / মুযাক্কার)",
+        example: { ar: "كَتَبَ اللَّهُ", bn: "আল্লাহ নির্ধারণ/লিপিবদ্ধ করেছেন।" }
+    },
+    "يَكْتُبُ": {
+        arVowel: "يَكْتُبُ",
+        root: "ك - ت - ب",
+        bnPrimary: "সে লেখে / লিখছে",
+        bnMeanings: ["সে লেখে", "লিখছে (মুযারি)"],
+        en: "he writes / is writing",
+        pos: "ক্রিয়া (মুযারি / একবচন / মুযাক্কার)"
     }
 };
 
 function findCustomEntry(rawWord) {
     var trimmed = (rawWord || "").trim();
+    if (!trimmed) return null;
+
+    // ১. হুবহু কী মিললে
     if (customDictionary.hasOwnProperty(trimmed)) {
         return customDictionary[trimmed];
     }
+
+    // ২. হরকতসহ arVowel হুবহু মিললে (যেমন ব্যবহারকারী كتبَ লিখলে)
+    for (var k in customDictionary) {
+        if (customDictionary.hasOwnProperty(k) && customDictionary[k].arVowel === trimmed) {
+            return customDictionary[k];
+        }
+    }
+
+    // ৩. হরকত ছাড়া fallback মিল
     var normTarget = normalizeArabic(trimmed);
     for (var key in customDictionary) {
         if (customDictionary.hasOwnProperty(key) && normalizeArabic(key) === normTarget) {
