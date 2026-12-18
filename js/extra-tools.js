@@ -1,6 +1,6 @@
 // খোলা সেকশন বন্ধ করার সহায়ক ফাংশন
 function closeOtherBoxes(keepId) {
-    var ids = ['donate-modal', 'notes', 'dictionary-section', 'quran-section', 'dua-section', 'qa-section', 'about-section', 'contact-section', 'prayer-section', 'stopwatch-section', 'sarf-section', 'qibla-section', 'quiz-section', 'sudoku-section'];
+    var ids = ['donate-modal', 'notes', 'dictionary-section', 'quran-section', 'qa-section', 'about-section', 'contact-section', 'prayer-section', 'stopwatch-section', 'sarf-section', 'qibla-section', 'quiz-section', 'sudoku-section'];
     ids.forEach(function(id) {
         if (id !== keepId) {
             var el = document.getElementById(id);
@@ -1442,7 +1442,7 @@ document.addEventListener("visibilitychange", function() {
 window.addEventListener("pagehide", saveSudokuState);
 window.addEventListener("beforeunload", saveSudokuState);
 
-// ওপরের যেকোনো বাটন (ক্লাস নোট, অভিধান, কুরআন, দোআ ইত্যাদি) ক্লিক করলে নিচের অতিরিক্ত সেকশনগুলো অটো বন্ধ করা
+// ওপরের যেকোনো বাটন (ক্লাস নোট, অভিধান, কুরআন ইত্যাদি) ক্লিক করলে নিচের অতিরিক্ত সেকশনগুলো অটো বন্ধ করা
 document.addEventListener("click", function(e) {
     var btn = e.target.closest(".opt-btn");
     if (!btn) return;
