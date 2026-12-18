@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quraner-pakhi-v1';
+const CACHE_NAME = 'quraner-pakhi-v2';
 
 self.addEventListener('install', function(event) {
   self.skipWaiting();
