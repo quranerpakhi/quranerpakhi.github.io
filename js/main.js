@@ -59,16 +59,16 @@ function filterNotes(type) {
     closeAllSections('notes');
     notesSection.style.display = 'block';
     container.innerHTML = "";
-    
+
     var notes = [];
     if (type === 'regular') {
-        title.innerText = "রেগুলার ক্লাস নোটসমূহ";
-        notes = window.allData.regular_notes;
+        if (title) title.innerText = "রেগুলার ক্লাস নোটসমূহ";
+        notes = window.allData.regular_notes || [];
     } else {
-        title.innerText = "অতিরিক্ত (Extra) ক্লাস নোটসমূহ";
-        notes = window.allData.extra_notes;
+        if (title) title.innerText = "অতিরিক্ত (Extra) ক্লাস নোটসমূহ";
+        notes = window.allData.extra_notes || [];
     }
-    
+
     notes.forEach(function(note) {
         var card = document.createElement('div');
         card.className = 'note-card';
@@ -107,6 +107,8 @@ function toggleQuran() {
 }
 
 var typingTimer;
+var activeSearchId = 0;
+var translationCache = {};
 
 // ৪. টাইপ করার সাথে সাথে অটো কাজ করা এবং ক্লিয়ার বাটন দেখানোর ফাংশন
 function autoSearchArabic() {
@@ -123,6 +125,7 @@ function autoSearchArabic() {
     }
 
     if (!word) {
+        activeSearchId++;
         resultDiv.innerHTML = "";
         return;
     }
@@ -136,6 +139,9 @@ function autoSearchArabic() {
 
 // ৫. ক্লিয়ার (X) বাটনে ক্লিক করলে বক্স ও ফলাফল মুছে ফেলার ফাংশন
 function clearArabicInput() {
+    clearTimeout(typingTimer);
+    activeSearchId++;
+
     var inputField = document.getElementById('arabic-input');
     var clearBtn = document.getElementById('clear-btn');
     var resultDiv = document.getElementById('dict-result');
@@ -150,8 +156,9 @@ function clearArabicInput() {
 function normalizeArabic(text) {
     return (text || "")
         .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\uFEFF]/g, "")
+        .replace(/[كک]/g, "ك")
+        .replace(/[يیى]/g, "ي")
         .replace(/[إأآاٱ]/g, "ا")
-        .replace(/ى/g, "ي")
         .replace(/ة/g, "ه")
         .replace(/\s+/g, " ")
         .trim();
@@ -166,14 +173,23 @@ function splitMeanings(text) {
         .filter(Boolean);
 }
 
-// বাজে/ভুল API অনুবাদ (যেমন: Kita / কিতা) ফিল্টার করার হেল্পার
-function isBadTranslation(enText, bnText) {
-    var e = (enText || "").trim().toLowerCase();
+// বাজে/অসম্পূর্ণ API অনুবাদ ফিল্টার করার হেল্পার
+function isBadTranslation(enText, bnText, rawWord) {
+    var e = (enText || "").trim();
     var b = (bnText || "").trim();
+    var eLow = e.toLowerCase();
+    var raw = (rawWord || "").trim();
+
     if (!e && !b) return true;
-    var badEn = ["kita", "kitabun", "undefined", "null"];
-    var badBn = ["কিতা", "কিতাবুন", "undefined", "null"];
-    if (badEn.indexOf(e) !== -1 || badBn.indexOf(b) !== -1) return true;
+
+    var badEn = ["kita", "kitabun", "undefined", "null", "error", "nan"];
+    var badBn = ["কিতা", "কিতাবুন", "undefined", "null", "error", "অফলাইন"];
+
+    if (badEn.indexOf(eLow) !== -1 || badBn.indexOf(b) !== -1) return true;
+    if (/^\?+$/.test(e) || /^\?+$/.test(b)) return true;
+
+    if (raw && e === raw && (!b || b === raw)) return true;
+
     return false;
 }
 
@@ -265,7 +281,11 @@ function findBanglaCustomMatches(query) {
 }
 
 function escapeHtmlAttr(str) {
-    return (str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return (str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
 }
 
 function renderCustomDictCard(entry) {
@@ -320,12 +340,16 @@ document.addEventListener("click", function(e) {
 
 // ৭. আরবী থেকে নির্ভুল বাংলা ও ইংরেজি অর্থ বের করার মূল ফাংশন
 async function searchArabicWord() {
+    var requestId = ++activeSearchId;
     var inputField = document.getElementById('arabic-input');
     var resultDiv = document.getElementById('dict-result');
     if (!inputField || !resultDiv) return;
 
     var rawWord = inputField.value.trim();
-    if (!rawWord) return;
+    if (!rawWord) {
+        resultDiv.innerHTML = "";
+        return;
+    }
 
     var scriptUrl = "https://script.google.com/macros/s/AKfycbwE8Sp-n0ouvw_IE3m9nnyd_wE0--NLZvZYOmuQ21X7wOtx8nKsJKwhqTXodQEunV0O/exec";
     var isBangla = /[\u0980-\u09FF]/.test(rawWord);
@@ -337,28 +361,65 @@ async function searchArabicWord() {
     if (!isBangla) {
         var customEntry = findCustomEntry(rawWord);
         if (customEntry) {
-            resultDiv.innerHTML = renderCustomDictCard(customEntry);
+            if (requestId === activeSearchId) {
+                resultDiv.innerHTML = renderCustomDictCard(customEntry);
+            }
             return;
         }
     }
 
-    async function getGoogleTranslation(sl, tl, text) {
-        try {
-            var url = scriptUrl + "?sl=" + sl + "&tl=" + tl + "&q=" + encodeURIComponent(text);
-            var res = await fetch(url);
-            var data = await res.json();
-            return data.translated || "";
-        } catch (e) {
-            return "";
+    async function fetchWithTimeout(url, timeoutMs) {
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = null;
+        if (controller) {
+            timer = setTimeout(function() { controller.abort(); }, timeoutMs || 8000);
         }
+        try {
+            var res = await fetch(url, controller ? { signal: controller.signal } : {});
+            if (!res.ok) return null;
+            return await res.json();
+        } catch (e) {
+            return null;
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+    }
+
+    async function getGoogleTranslation(sl, tl, text) {
+        var cacheKey = sl + "|" + tl + "|" + text;
+        if (translationCache.hasOwnProperty(cacheKey)) {
+            return translationCache[cacheKey];
+        }
+
+        var url = scriptUrl + "?sl=" + encodeURIComponent(sl) +
+            "&tl=" + encodeURIComponent(tl) +
+            "&q=" + encodeURIComponent(text);
+
+        var data = await fetchWithTimeout(url, 8000);
+        if (!data || data.offline || data.error) return "";
+
+        var out = data.translated || data.result || data.text || (data.data && data.data.translated) || "";
+        out = (typeof out === "string") ? out.trim() : "";
+
+        if (out) {
+            translationCache[cacheKey] = out;
+        }
+        return out;
     }
 
     // ১. বাংলা থেকে আরবী ও ইংরেজি অর্থ
     if (isBangla) {
         var bnMatches = findBanglaCustomMatches(rawWord);
         resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>আরবী অর্থ খোঁজা হচ্ছে...</span>";
-        var arText = await getGoogleTranslation("bn", "ar", rawWord);
-        var enText = await getGoogleTranslation("bn", "en", rawWord);
+
+        var pairBn = await Promise.all([
+            getGoogleTranslation("bn", "ar", rawWord),
+            getGoogleTranslation("bn", "en", rawWord)
+        ]);
+        if (requestId !== activeSearchId) return;
+
+        var arText = pairBn[0];
+        var enText = pairBn[1];
 
         if (arText || bnMatches.length) {
             var html = '';
@@ -385,8 +446,19 @@ async function searchArabicWord() {
     // ২. আরবী থেকে বাংলা ও ইংরেজি অর্থ (API)
     resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>সঠিক অর্থ খোঁজা হচ্ছে...</span>";
 
-    var directEn = await getGoogleTranslation("ar", "en", rawWord);
-    var directBn = await getGoogleTranslation("ar", "bn", rawWord);
+    var pairAr = await Promise.all([
+        getGoogleTranslation("ar", "en", rawWord),
+        getGoogleTranslation("ar", "bn", rawWord)
+    ]);
+    if (requestId !== activeSearchId) return;
+
+    var directEn = pairAr[0];
+    var directBn = pairAr[1];
+
+    if (!directBn && directEn && !isBadTranslation(directEn, "", rawWord)) {
+        directBn = await getGoogleTranslation("en", "bn", directEn);
+        if (requestId !== activeSearchId) return;
+    }
 
     var hasTanweenOrAl = /[\u064B\u064C\u064D]/.test(rawWord) || rawWord.indexOf("\u0627\u0644") === 0;
     var endsWithSukun = rawWord.slice(-1) === "\u0652";
@@ -407,52 +479,50 @@ async function searchArabicWord() {
         var pronounPrefix = firstChar === "\u0646" ? "we" : (firstChar === "\u0623" ? "i" : "you");
         var arPronoun = firstChar === "\u0646" ? "نحن " : (firstChar === "\u0623" ? "أنا " : "أنت ");
         var verbEn = await getGoogleTranslation("ar", "en", arPronoun + rawWord);
-        var regexPronoun = new RegExp("^" + pronounPrefix + "\\s+", "i");
+        if (requestId !== activeSearchId) return;
 
+        var regexPronoun = new RegExp("^" + pronounPrefix + "\\s+", "i");
         if (verbEn && regexPronoun.test(verbEn)) {
             posTag = endsWithSukun && (isAmrAlif || firstChar === "\u062A") ? "আদেশসূচক ক্রিয়া (Amr)" : "ক্রিয়া (Verb)";
             enFromAr = verbEn.replace(regexPronoun, "").trim();
             var bnSentence = await getGoogleTranslation("en", "bn", verbEn);
+            if (requestId !== activeSearchId) return;
             bnFromAr = bnSentence.replace(/^(সে|তিনি|আমি|আমরা|তুমি|আপনি|তারা)\s+/g, "").trim();
         }
     } else if (hasTanweenOrAl) {
         posTag = "বিশেষ্য (Noun)";
     }
 
-    if (isBadTranslation(enFromAr, bnFromAr)) {
+    if (isBadTranslation(enFromAr, bnFromAr, rawWord)) {
         resultDiv.innerHTML =
             '<div style="color:#d35400; font-size:17px; font-weight:bold; margin-bottom:6px;">এই শব্দের নির্ভুল অর্থ API থেকে পাওয়া যায়নি</div>' +
-            '<div style="font-size:14px; color:#555;">অন্য রূপে চেষ্টা করুন অথবা পূর্ণ বচন ও ব্যাখ্যাসহ শব্দটি অভিধানের তালিকায় যুক্ত করুন।</div>';
+            '<div style="font-size:14px; color:#555;">হরকতসহ বা পূর্ণ শব্দ লিখে চেষ্টা করুন, অথবা Apps Script-এর অনুবাদ সোর্স যাচাই করুন।</div>';
         return;
     }
 
-    if (bnFromAr || enFromAr) {
-        var parts = splitMeanings(bnFromAr);
-        var primaryBn = parts[0] || bnFromAr || enFromAr;
-        var lowerEn = (enFromAr || "").toLowerCase();
-        var isPluralEn = /\b(books|men|women|children|students|teachers|houses|trees|days|words)\b/i.test(lowerEn) ||
-            (enFromAr.indexOf(" ") === -1 && lowerEn.length > 2 && lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss");
+    var parts = splitMeanings(bnFromAr);
+    var primaryBn = parts[0] || bnFromAr || enFromAr;
+    var lowerEn = (enFromAr || "").toLowerCase();
+    var isPluralEn = /\b(books|men|women|children|students|teachers|houses|trees|days|words)\b/i.test(lowerEn) ||
+        (enFromAr.indexOf(" ") === -1 && lowerEn.length > 2 && lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss");
 
-        if (!posTag && !isPluralEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
-            primaryBn = "একটি " + primaryBn;
-        }
-
-        var arHtml = '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
-        if (parts.length > 1) {
-            arHtml += '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
-                parts.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
-        }
-        if (enFromAr) {
-            arHtml += '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom: 5px;">ইংরেজি অর্থ: <strong>' + enFromAr + '</strong></div>';
-        }
-        if (posTag) {
-            arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
-        }
-        arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">বিস্তারিত বচন (একবচন/দ্বিবচন/বহুবচন) শীঘ্রই যুক্ত হচ্ছে।</div>';
-        resultDiv.innerHTML = arHtml;
-    } else {
-        resultDiv.innerHTML = "<span style='color:red; font-size:16px;'>অর্থ খুঁজে পাওয়া যায়নি, আবার চেষ্টা করুন।</span>";
+    if (!posTag && !isPluralEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
+        primaryBn = "একটি " + primaryBn;
     }
+
+    var arHtml = '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
+    if (parts.length > 1) {
+        arHtml += '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
+            parts.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
+    }
+    if (enFromAr) {
+        arHtml += '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom: 5px;">ইংরেজি অর্থ: <strong>' + enFromAr + '</strong></div>';
+    }
+    if (posTag) {
+        arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
+    }
+    arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">বিস্তারিত বচন (একবচন/দ্বিবচন/বহুবচন) শীঘ্রই যুক্ত হচ্ছে।</div>';
+    resultDiv.innerHTML = arHtml;
 }
 
 // Contact সেকশন খোলা এবং বন্ধ করার ফাংশন
@@ -503,7 +573,7 @@ function toggleQA() {
 async function loadQAFromSheet() {
     var container = document.getElementById('qa-list-container');
     if (!container) return;
-    
+
     var sheetPath = "/spreadsheets/d/e/2PACX-1vQ39VRDr-0qn2eLHOBvr2iG1jLcsE--KIgXyWiQCptoB-6_n7uls1oYPrZkyVfbwVlrUzOb1u23tl2n/pub";
     var sheetUrl = new URL(sheetPath, "https://" + "docs." + "google." + "com");
     sheetUrl.searchParams.set("gid", "652661096");
@@ -513,7 +583,7 @@ async function loadQAFromSheet() {
     try {
         var response = await fetch(sheetUrl.toString());
         var csvText = await response.text();
-        
+
         function parseCSVLine(text) {
             var result = [];
             var current = "";
@@ -540,7 +610,7 @@ async function loadQAFromSheet() {
 
         rows.reverse().forEach(function(row) {
             if (!row.trim()) return;
-            
+
             var cols = parseCSVLine(row);
             var studentName = cols.at(1) || "শিক্ষার্থী";
             var question = cols.at(2) || "";
@@ -605,6 +675,8 @@ function switchPaymentTab(method) {
     var bankCheck = document.getElementById('check-bank');
     var bkashContent = document.getElementById('content-bkash');
     var bankContent = document.getElementById('content-bank');
+    if (!bkashTab || !bankTab || !bkashCheck || !bankCheck || !bkashContent || !bankContent) return;
+
     if (method === 'bkash') {
         bkashTab.classList.add('active');
         bankTab.classList.remove('active');
@@ -624,9 +696,11 @@ function switchPaymentTab(method) {
 
 // নম্বর বা অ্যাকাউন্ট কপি করার ফাংশন
 function copyText(elementId, btnElement) {
-    var textToCopy = document.getElementById(elementId).innerText.trim();
-    if (!navigator.clipboard) return;
+    var el = document.getElementById(elementId);
+    if (!el || !navigator.clipboard) return;
+    var textToCopy = el.innerText.trim();
     navigator.clipboard.writeText(textToCopy).then(function() {
+        if (!btnElement) return;
         var originalText = btnElement.innerText;
         btnElement.innerText = "✓ কপি হয়েছে";
         btnElement.style.backgroundColor = "#27ae60";
@@ -694,7 +768,7 @@ async function loadPrayerTimes(city) {
             }
 
             if (specialBar) {
-                specialBar.innerHTML = 
+                specialBar.innerHTML =
                     '<div class="special-time-card"><span>🌙 সেহরির শেষ সময়</span><strong>' + formatTime12Hour(timings.Imsak) + '</strong></div>' +
                     '<div class="special-time-card"><span>🌅 সূর্যোদয় (Sunrise)</span><strong>' + formatTime12Hour(timings.Sunrise) + '</strong></div>' +
                     '<div class="special-time-card"><span>🌇 ইফতারের সময়</span><strong>' + formatTime12Hour(timings.Maghrib) + '</strong></div>';
@@ -758,15 +832,15 @@ function switchSwMode(mode) {
     var lapBtn = document.getElementById('sw-lap-btn');
 
     if (mode === 'stopwatch') {
-        tabSw.classList.add('active');
-        tabTm.classList.remove('active');
-        timerSetup.style.display = 'none';
-        lapBtn.style.display = 'inline-block';
+        if (tabSw) tabSw.classList.add('active');
+        if (tabTm) tabTm.classList.remove('active');
+        if (timerSetup) timerSetup.style.display = 'none';
+        if (lapBtn) lapBtn.style.display = 'inline-block';
     } else {
-        tabTm.classList.add('active');
-        tabSw.classList.remove('active');
-        timerSetup.style.display = 'flex';
-        lapBtn.style.display = 'none';
+        if (tabTm) tabTm.classList.add('active');
+        if (tabSw) tabSw.classList.remove('active');
+        if (timerSetup) timerSetup.style.display = 'flex';
+        if (lapBtn) lapBtn.style.display = 'none';
     }
 }
 
@@ -777,14 +851,20 @@ function updateSwDisplay(totalMs) {
     var seconds = totalSeconds % 60;
     var centiseconds = Math.floor((totalMs % 1000) / 10);
 
-    document.getElementById('sw-min').innerText = minutes < 10 ? "0" + minutes : minutes;
-    document.getElementById('sw-sec').innerText = seconds < 10 ? "0" + seconds : seconds;
-    document.getElementById('sw-ms').innerText = "." + (centiseconds < 10 ? "0" + centiseconds : centiseconds);
+    var minEl = document.getElementById('sw-min');
+    var secEl = document.getElementById('sw-sec');
+    var msEl = document.getElementById('sw-ms');
+
+    if (minEl) minEl.innerText = minutes < 10 ? "0" + minutes : minutes;
+    if (secEl) secEl.innerText = seconds < 10 ? "0" + seconds : seconds;
+    if (msEl) msEl.innerText = "." + (centiseconds < 10 ? "0" + centiseconds : centiseconds);
 }
 
 function setTimerDuration() {
-    var minVal = parseInt(document.getElementById('timer-min-input').value, 10) || 0;
-    var secVal = parseInt(document.getElementById('timer-sec-input').value, 10) || 0;
+    var minInput = document.getElementById('timer-min-input');
+    var secInput = document.getElementById('timer-sec-input');
+    var minVal = parseInt(minInput ? minInput.value : 0, 10) || 0;
+    var secVal = parseInt(secInput ? secInput.value : 0, 10) || 0;
     timerRemainingMs = (minVal * 60 + secVal) * 1000;
     updateSwDisplay(timerRemainingMs);
 }
@@ -801,7 +881,7 @@ function startPauseSw() {
             }
         }
         swRunning = true;
-        startBtn.innerText = "Pause";
+        if (startBtn) startBtn.innerText = "Pause";
         swLastTick = Date.now();
 
         swInterval = setInterval(function() {
@@ -819,7 +899,7 @@ function startPauseSw() {
                     updateSwDisplay(0);
                     clearInterval(swInterval);
                     swRunning = false;
-                    startBtn.innerText = "Start";
+                    if (startBtn) startBtn.innerText = "Start";
                     playAlarmBeep();
                 } else {
                     updateSwDisplay(timerRemainingMs);
@@ -829,7 +909,7 @@ function startPauseSw() {
     } else {
         swRunning = false;
         clearInterval(swInterval);
-        startBtn.innerText = "Continue";
+        if (startBtn) startBtn.innerText = "Continue";
     }
 }
 
@@ -840,8 +920,10 @@ function resetSw() {
     timerRemainingMs = 0;
     lapCounter = 0;
     updateSwDisplay(0);
-    document.getElementById('sw-start-btn').innerText = "Start";
-    document.getElementById('sw-laps-list').innerHTML = "";
+    var startBtn = document.getElementById('sw-start-btn');
+    var lapsList = document.getElementById('sw-laps-list');
+    if (startBtn) startBtn.innerText = "Start";
+    if (lapsList) lapsList.innerHTML = "";
 }
 
 function recordLap() {
@@ -852,6 +934,7 @@ function recordLap() {
     var ms = document.getElementById('sw-ms').innerText;
 
     var lapList = document.getElementById('sw-laps-list');
+    if (!lapList) return;
     var row = document.createElement('div');
     row.className = 'sw-lap-row';
     row.innerHTML = '<span>Lap ' + lapCounter + '</span><strong>' + min + ':' + sec + ms + '</strong>';
