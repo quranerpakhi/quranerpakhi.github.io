@@ -355,88 +355,56 @@ async function searchArabicWord() {
         return;
     }
 
-    // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ
+    // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ (আগে সরাসরি অর্থ এনে বিশেষ্য/ক্রিয়া যাচাই)
     resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>সঠিক অর্থ খোঁজা হচ্ছে...</span>";
+
+    var directEn = await getGoogleTranslation("ar", "en", rawWord);
+    var directBn = await getGoogleTranslation("ar", "bn", rawWord);
 
     var hasTanweenOrAl = /[\u064B\u064C\u064D]/.test(rawWord) || rawWord.indexOf("\u0627\u0644") === 0;
     var endsWithSukun = rawWord.slice(-1) === "\u0652";
     var firstChar = rawWord.charAt(0);
     var isAmrAlif = /^[\u0627\u0623\u0625\u0671]/.test(rawWord);
 
-    var queryForEn = rawWord;
-    var pronounPrefix = "";
     var posTag = "";
+    var enFromAr = directEn;
+    var bnFromAr = directBn;
 
-    if (rawWord.indexOf(" ") === -1) {
-        if (hasTanweenOrAl) {
-            queryForEn = "\u0628\u0639\u0636 " + rawWord;
-            posTag = "বিশেষ্য (Noun)";
-        } else if (endsWithSukun && (isAmrAlif || firstChar === "\u062A")) {
-            queryForEn = "\u0623\u0646\u062A " + rawWord;
-            pronounPrefix = "you";
-            posTag = "আদেশসূচক ক্রিয়া (Amr)";
-        } else if (firstChar === "\u0623") {
-            queryForEn = "\u0623\u0646\u0627 " + rawWord;
-            pronounPrefix = "i";
-        } else if (firstChar === "\u0646") {
-            queryForEn = "\u0646\u062D\u0646 " + rawWord;
-            pronounPrefix = "we";
-        } else if (firstChar === "\u062A") {
-            queryForEn = "\u0623\u0646\u062A " + rawWord;
-            pronounPrefix = "you";
-        } else {
-            queryForEn = "\u0647\u0648 " + rawWord;
-            pronounPrefix = "he";
-        }
-    }
+    // শুধু স্পষ্ট ক্রিয়ার লক্ষণ থাকলে প্রোনউন দিয়ে যাচাই করবে (যেমন كتب-কে verb ভাববে না)
+    var looksLikeVerb = rawWord.indexOf(" ") === -1 && !hasTanweenOrAl && (
+        (endsWithSukun && (isAmrAlif || firstChar === "\u062A")) ||
+        firstChar === "\u0623" ||
+        firstChar === "\u0646"
+    );
 
-    var enFromAr = await getGoogleTranslation("ar", "en", queryForEn);
-    var fullEnglishSentence = enFromAr;
-
-    if (enFromAr && pronounPrefix) {
+    if (looksLikeVerb) {
+        var pronounPrefix = firstChar === "\u0646" ? "we" : (firstChar === "\u0623" ? "i" : "you");
+        var arPronoun = firstChar === "\u0646" ? "نحن " : (firstChar === "\u0623" ? "أنا " : "أنت ");
+        var verbEn = await getGoogleTranslation("ar", "en", arPronoun + rawWord);
         var regexPronoun = new RegExp("^" + pronounPrefix + "\\s+", "i");
-        if (regexPronoun.test(enFromAr)) {
-            posTag = posTag || "ক্রিয়া (Verb)";
-            enFromAr = enFromAr.replace(regexPronoun, "").trim();
-        } else if (posTag === "আদেশসূচক ক্রিয়া (Amr)") {
-            fullEnglishSentence = "you " + enFromAr;
-        } else {
-            enFromAr = await getGoogleTranslation("ar", "en", rawWord);
-            fullEnglishSentence = enFromAr;
+
+        if (verbEn && regexPronoun.test(verbEn)) {
+            posTag = endsWithSukun && (isAmrAlif || firstChar === "\u062A") ? "আদেশসূচক ক্রিয়া (Amr)" : "ক্রিয়া (Verb)";
+            enFromAr = verbEn.replace(regexPronoun, "").trim();
+            var bnSentence = await getGoogleTranslation("en", "bn", verbEn);
+            bnFromAr = bnSentence.replace(/^(সে|তিনি|আমি|আমরা|তুমি|আপনি|তারা)\s+/g, "").trim();
         }
-    } else if (hasTanweenOrAl && enFromAr) {
-        enFromAr = enFromAr.replace(/^some\s+/i, "").trim();
-        fullEnglishSentence = enFromAr;
+    } else if (hasTanweenOrAl) {
+        posTag = "বিশেষ্য (Noun)";
     }
 
-    var bnFromAr = "";
-    var isSingularNoun = false;
-    if (posTag.indexOf("ক্রিয়া") !== -1 && fullEnglishSentence) {
-        var bnSentence = await getGoogleTranslation("en", "bn", fullEnglishSentence);
-        bnFromAr = bnSentence.replace(/^(সে|তিনি|আমি|আমরা|তুমি|আপনি|তারা)\s+/g, "").trim();
-    } else if (enFromAr) {
-        var enForBangla = enFromAr;
-        if (enFromAr.indexOf(" ") === -1) {
-            var lowerEn = enFromAr.toLowerCase();
-            if (lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss") {
-                enForBangla = "many " + enFromAr;
-            } else if (!posTag) {
-                isSingularNoun = true;
-                enForBangla = "a " + enFromAr;
-            }
-        }
-        bnFromAr = await getGoogleTranslation("en", "bn", enForBangla);
-    } else {
-        bnFromAr = await getGoogleTranslation("ar", "bn", rawWord);
-    }
-
-    if (bnFromAr) {
+    if (bnFromAr || enFromAr) {
         var parts = splitMeanings(bnFromAr);
-        var primaryBn = parts[0] || bnFromAr;
-        if (isSingularNoun && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
+        var primaryBn = parts[0] || bnFromAr || enFromAr;
+        var lowerEn = (enFromAr || "").toLowerCase();
+        var isPluralEn = /\b(books|men|women|children|students|teachers|houses|trees|days|words)\b/i.test(lowerEn) ||
+            (enFromAr.indexOf(" ") === -1 && lowerEn.length > 2 && lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss");
+
+        if (!posTag && !isPluralEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
             primaryBn = "একটি " + primaryBn;
         }
-        var arHtml = '<div style="display: block; margin-bottom: 8px;">বাংলা অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
+
+        var arHtml = '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
         if (parts.length > 1) {
             arHtml += '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
                 parts.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
@@ -447,6 +415,7 @@ async function searchArabicWord() {
         if (posTag) {
             arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
         }
+        arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">টিপস: পূর্ণ বচন (একবচন/দ্বিবচন/বহুবচন) ও উদাহরণ দেখতে শব্দটি <code>customDictionary</code>-তে যুক্ত করুন।</div>';
         resultDiv.innerHTML = arHtml;
     } else {
         resultDiv.innerHTML = "<span style='color:red; font-size:16px;'>অর্থ খুঁজে পাওয়া যায়নি, আবার চেষ্টা করুন।</span>";
