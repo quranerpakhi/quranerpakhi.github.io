@@ -13,7 +13,33 @@ document.addEventListener("DOMContentLoaded", function() {
         })
         .catch(function(err) { console.log("JSON load error:", err); });
 });
+// ১. ওয়েবসাইট লোড হওয়ার সাথে সাথে ডেটা আনবে, কিন্তু নোটগুলো শুরুতে লুকানো থাকবে
+document.addEventListener("DOMContentLoaded", function() {
+    fetch('data/data.json')
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            window.allData = data;
+            if (document.getElementById('whatsapp-btn')) {
+                document.getElementById('whatsapp-btn').href = data.live_classes.whatsapp_link;
+            }
+            if (document.getElementById('meet-btn')) {
+                document.getElementById('meet-btn').href = data.live_classes.google_meet_link;
+            }
+        })
+        .catch(function(err) { console.log("JSON load error:", err); });
 
+    fetch('data/dictionary.json')
+        .then(function(response) { return response.ok ? response.json() : {}; })
+        .then(function(dictData) {
+            if (!dictData || typeof dictData !== 'object') return;
+            for (var key in dictData) {
+                if (dictData.hasOwnProperty(key) && !customDictionary.hasOwnProperty(key)) {
+                    customDictionary[key] = dictData[key];
+                }
+            }
+        })
+        .catch(function(err) { console.log("Dictionary JSON load error:", err); });
+});
 // খোলা থাকা সব সেকশন একসাথে বন্ধ করার সহায়ক ফাংশন
 function closeAllSections(exceptId) {
     var allSectionIds = [
