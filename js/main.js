@@ -1039,8 +1039,12 @@ async function loadPrayerTimes(city) {
             var dateInfo = result.data.date;
 
             if (dateDisplay) {
-                dateDisplay.innerText = "📅 " + dateInfo.readable + " | 🌙 " + dateInfo.hijri.day + " " + dateInfo.hijri.month.en + ", " + dateInfo.hijri.year + " হিজরি";
-            }
+            var bnDateText = getBanglaCalendarDate(new Date());
+            dateDisplay.innerText =
+        "📅 " + dateInfo.readable +
+        " | 🇧🇩 " + bnDateText +
+        " | 🌙 " + dateInfo.hijri.day + " " + dateInfo.hijri.month.en + ", " + dateInfo.hijri.year + " হিজরি";
+}
 
             if (specialBar) {
                 specialBar.innerHTML =
