@@ -523,6 +523,7 @@ async function searchArabicWord() {
     }
     arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">API থেকে প্রাপ্ত প্রাথমিক অর্থ (বিস্তারিত বচন ও রুট কাস্টম তালিকায় যুক্ত করলে দেখাবে)।</div>';
     resultDiv.innerHTML = arHtml;
+}
 
 // Contact সেকশন খোলা এবং বন্ধ করার ফাংশন
 function toggleContact() {
