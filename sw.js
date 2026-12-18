@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quraner-pakhi-v8';
+const CACHE_NAME = 'quraner-pakhi-v9';
 
 const CORE_ASSETS = [
   './',
