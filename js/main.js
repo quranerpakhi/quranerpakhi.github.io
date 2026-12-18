@@ -521,9 +521,8 @@ async function searchArabicWord() {
     if (posTag) {
         arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
     }
-    arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">বিস্তারিত বচন (একবচন/দ্বিবচন/বহুবচন) শীঘ্রই যুক্ত হচ্ছে।</div>';
+    arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">API থেকে প্রাপ্ত প্রাথমিক অর্থ (বিস্তারিত বচন ও রুট কাস্টম তালিকায় যুক্ত করলে দেখাবে)।</div>';
     resultDiv.innerHTML = arHtml;
-}
 
 // Contact সেকশন খোলা এবং বন্ধ করার ফাংশন
 function toggleContact() {
