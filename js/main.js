@@ -532,9 +532,11 @@ async function searchArabicWord() {
     var isPluralEn = /\b(books|men|women|children|students|teachers|houses|trees|days|words)\b/i.test(lowerEn) ||
         (enFromAr.indexOf(" ") === -1 && lowerEn.length > 2 && lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss");
 
-    if (!posTag && !isPluralEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
-        primaryBn = "একটি " + primaryBn;
-    }
+    var isUncountableEn = /^(milk|water|honey|oil|rice|flour|sugar|salt|blood|air|fire|rain|snow|gold|silver|sand|bread|meat|tea|coffee)$/i.test(lowerEn.trim());
+
+    if (!posTag && !isPluralEn && !isUncountableEn && primaryBn && primaryBn.indexOf("একটি ") !== 0 && primaryBn.indexOf("এক ") !== 0) {
+    primaryBn = "একটি " + primaryBn;
+}
 
     var arHtml = '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
     if (parts.length > 1) {
