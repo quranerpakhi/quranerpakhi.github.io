@@ -1,6 +1,15 @@
-// খোলা সেকশন বন্ধ করার সহায়ক ফাংশন
+// খোলা সেকশন বন্ধ করার সহায়ক ফাংশন (main.js-এর closeAllSections থাকলে সেটিই ব্যবহার করবে)
 function closeOtherBoxes(keepId) {
-    var ids = ['donate-modal', 'notes', 'dictionary-section', 'quran-section', 'qa-section', 'about-section', 'contact-section', 'prayer-section', 'stopwatch-section', 'sarf-section', 'qibla-section', 'quiz-section', 'sudoku-section'];
+    if (typeof closeAllSections === "function") {
+        closeAllSections(keepId);
+        return;
+    }
+    var ids = [
+        'donate-modal', 'notes', 'dictionary-section', 'quran-section',
+        'qa-section', 'about-section', 'contact-section', 'prayer-section',
+        'stopwatch-section', 'sarf-section', 'qibla-section', 'quiz-section',
+        'sudoku-section'
+    ];
     ids.forEach(function(id) {
         if (id !== keepId) {
             var el = document.getElementById(id);
@@ -9,389 +18,7 @@ function closeOtherBoxes(keepId) {
     });
 }
 
-// ১. প্রশ্ন ও উত্তর (Q&A) বাটন
-function toggleQA() {
-    var qa = document.getElementById('qa-section');
-    if (!qa) return;
-    if (qa.style.display === 'block') {
-        qa.style.display = 'none';
-    } else {
-        closeOtherBoxes('qa-section');
-        qa.style.display = 'block';
-        qa.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        loadQAData();
-    }
-}
-
-async function loadQAData() {
-    var container = document.getElementById('qa-list-container');
-    if (!container) return;
-    var sheetPath = "/spreadsheets/d/e/2PACX-1vQ39VRDr-0qn2eLHOBvr2iG1jLcsE--KIgXyWiQCptoB-6_n7uls1oYPrZkyVfbwVlrUzOb1u23tl2n/pub";
-    var url = new URL(sheetPath, "https://" + "docs." + "google." + "com");
-    url.searchParams.set("gid", "652661096");
-    url.searchParams.set("single", "true");
-    url.searchParams.set("output", "csv");
-
-    try {
-        var res = await fetch(url.toString());
-        var text = await res.text();
-        var rows = text.split(/\r?\n/).slice(1);
-        var html = "";
-        rows.reverse().forEach(function(row) {
-            if (!row.trim()) return;
-            var cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-            var name = (cols.at(1) || "শিক্ষার্থী").replace(/^"|"$/g, "");
-            var q = (cols.at(2) || "").replace(/^"|"$/g, "");
-            var a = (cols.at(3) || "").replace(/^"|"$/g, "");
-            if (q && a) {
-                html += '<div class="qa-card"><div class="qa-question">প্রশ্ন: ' + q + '</div><div class="qa-meta">প্রশ্নকারী: ' + name + '</div><div class="qa-answer"><strong>উত্তর:</strong> ' + a + '</div></div>';
-            }
-        });
-        container.innerHTML = html || "<p style='text-align:center;'>এখনো কোনো প্রশ্নোত্তর প্রকাশিত হয়নি।</p>";
-    } catch (e) {
-        container.innerHTML = "<p style='text-align:center; color:red;'>প্রশ্নোত্তর লোড হতে সমস্যা হচ্ছে।</p>";
-    }
-}
-
-// ২. নামাজের সময়সূচি বাটন
-function togglePrayerTimes() {
-    var pr = document.getElementById('prayer-section');
-    if (!pr) return;
-    if (pr.style.display === 'block') {
-        pr.style.display = 'none';
-    } else {
-        closeOtherBoxes('prayer-section');
-        pr.style.display = 'block';
-        pr.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        var city = document.getElementById('city-select') ? document.getElementById('city-select').value : 'Dhaka';
-        loadPrayerTimes(city);
-    }
-}
-
-function format12Hr(t24) {
-    if (!t24) return "";
-    var clean = t24.split(" ").shift();
-    var p = clean.split(":");
-    var h = parseInt(p.shift(), 10);
-    var m = p.shift();
-    var ap = h >= 12 ? "PM" : "AM";
-    h = h % 12 || 12;
-    return h + ":" + m + " " + ap;
-}
-
-// বাংলাদেশের সংশোধিত বাংলা পঞ্জিকা অনুযায়ী বাংলা তারিখ বের করার ফাংশন
-function getBanglaDateString() {
-    var today = new Date();
-    var day = today.getDate();
-    var month = today.getMonth() + 1; // 1-12
-    var year = today.getFullYear();
-
-    var isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-    var banglaMonths = ["বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন", "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"];
-    var banglaDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-
-    function toBnNum(num) {
-        return num.toString().split("").map(function(d) {
-            return banglaDigits.at(parseInt(d, 10)) || d;
-        }).join("");
-    }
-
-    var banglaYear = (month < 4 || (month === 4 && day < 14)) ? year - 594 : year - 593;
-    var bMonthIdx = 0;
-    var bDay = 1;
-
-    if ((month === 4 && day >= 14) || (month === 5 && day <= 14)) {
-        bMonthIdx = 0; // বৈশাখ (৩১ দিন)
-        bDay = (month === 4) ? day - 13 : day + 17;
-    } else if ((month === 5 && day >= 15) || (month === 6 && day <= 14)) {
-        bMonthIdx = 1; // জ্যৈষ্ঠ (৩১ দিন)
-        bDay = (month === 5) ? day - 14 : day + 17;
-    } else if ((month === 6 && day >= 15) || (month === 7 && day <= 15)) {
-        bMonthIdx = 2; // আষাঢ় (৩১ দিন)
-        bDay = (month === 6) ? day - 14 : day + 16;
-    } else if ((month === 7 && day >= 16) || (month === 8 && day <= 15)) {
-        bMonthIdx = 3; // শ্রাবণ (৩১ দিন)
-        bDay = (month === 7) ? day - 15 : day + 16;
-    } else if ((month === 8 && day >= 16) || (month === 9 && day <= 15)) {
-        bMonthIdx = 4; // ভাদ্র (৩১ দিন)
-        bDay = (month === 8) ? day - 15 : day + 16;
-    } else if ((month === 9 && day >= 16) || (month === 10 && day <= 16)) {
-        bMonthIdx = 5; // আশ্বিন (৩১ দিন)
-        bDay = (month === 9) ? day - 15 : day + 15;
-    } else if ((month === 10 && day >= 17) || (month === 11 && day <= 15)) {
-        bMonthIdx = 6; // কার্তিক (৩০ দিন)
-        bDay = (month === 10) ? day - 16 : day + 15;
-    } else if ((month === 11 && day >= 16) || (month === 12 && day <= 15)) {
-        bMonthIdx = 7; // অগ্রহায়ণ (৩০ দিন)
-        bDay = (month === 11) ? day - 15 : day + 15;
-    } else if ((month === 12 && day >= 16) || (month === 1 && day <= 14)) {
-        bMonthIdx = 8; // পৌষ (৩০ দিন)
-        bDay = (month === 12) ? day - 15 : day + 16;
-    } else if ((month === 1 && day >= 15) || (month === 2 && day <= 13)) {
-        bMonthIdx = 9; // মাঘ (৩০ দিন)
-        bDay = (month === 1) ? day - 14 : day + 17;
-    } else if ((month === 2 && day >= 14) || (month === 3 && day <= 14)) {
-        bMonthIdx = 10; // ফাল্গুন (২৯/৩০ দিন)
-        bDay = (month === 2) ? day - 13 : (isLeapYear ? day + 16 : day + 15);
-    } else {
-        bMonthIdx = 11; // চৈত্র (৩০ দিন)
-        bDay = (month === 3) ? day - 14 : day + 17;
-    }
-
-    return toBnNum(bDay) + " " + banglaMonths.at(bMonthIdx) + ", " + toBnNum(banglaYear) + " বঙ্গাব্দ";
-}
-
-async function loadPrayerTimes(city) {
-    var box = document.getElementById('prayer-cards-container');
-    var bar = document.getElementById('sehri-iftar-bar');
-    var dt = document.getElementById('prayer-date-display');
-    if (!box) return;
-    box.innerHTML = "<p style='text-align:center; color:#16a085; grid-column: 1/-1;'>সময়সূচি লোড হচ্ছে...</p>";
-
-    // ভেতরেই ১২ ঘণ্টার সময় ফরম্যাট করার ফাংশন (যাতে বাইরের ফাংশনের ওপর নির্ভর করতে না হয়)
-    function to12HourFormat(timeStr) {
-        if (!timeStr) return "--:--";
-        var cleanTime = timeStr.split(" ")[0];
-        var parts = cleanTime.split(":");
-        var hr = parseInt(parts[0], 10);
-        var min = parts[1] || "00";
-        var ampm = hr >= 12 ? "PM" : "AM";
-        hr = hr % 12;
-        if (hr === 0) hr = 12;
-        return (hr < 10 ? "0" + hr : hr) + ":" + min + " " + ampm;
-    }
-
-    try {
-        var today = new Date();
-        var dd = String(today.getDate()).padStart(2, '0');
-        var mm = String(today.getMonth() + 1).padStart(2, '0');
-        var yyyy = today.getFullYear();
-        var dateParam = dd + "-" + mm + "-" + yyyy;
-
-        var host = ["api", "aladhan", "com"].join(".");
-        var api = new URL("/v1/timingsByCity/" + dateParam, "https://" + host);
-        api.searchParams.set("city", city);
-        api.searchParams.set("country", "Bangladesh");
-        api.searchParams.set("method", "1");
-
-        var res = await fetch(api.toString());
-        var json = await res.json();
-        if (json && json.data) {
-            var t = json.data.timings;
-            var d = json.data.date;
-            var banglaDateText = (typeof getBanglaDateString === "function") ? " | 🇧🇩 " + getBanglaDateString() : "";
-
-            if (dt) {
-                dt.innerText = "📅 " + d.readable + " | 🌙 " + d.hijri.day + " " + d.hijri.month.en + ", " + d.hijri.year + " হিজরি" + banglaDateText;
-            }
-            if (bar) {
-                bar.innerHTML = '<div class="special-time-card"><span>🌙 সেহরির শেষ সময়</span><strong>' + to12HourFormat(t.Imsak) + '</strong></div>' +
-                                '<div class="special-time-card"><span>🌅 সূর্যোদয়</span><strong>' + to12HourFormat(t.Sunrise) + '</strong></div>' +
-                                '<div class="special-time-card"><span>🌇 ইফতারের সময়</span><strong>' + to12HourFormat(t.Maghrib) + '</strong></div>';
-            }
-            var list = [
-                { n: "ফজর (Fajr)", tm: t.Fajr, ic: "🌌" },
-                { n: "যোহর (Dhuhr)", tm: t.Dhuhr, ic: "☀️" },
-                { n: "আসর (Asr)", tm: t.Asr, ic: "🌤️" },
-                { n: "মাগরিব (Maghrib)", tm: t.Maghrib, ic: "🌇" },
-                { n: "ইশা (Isha)", tm: t.Isha, ic: "🌃" }
-            ];
-            var html = "";
-            list.forEach(function(item) {
-                html += '<div class="prayer-card"><div class="prayer-icon">' + item.ic + '</div><div class="prayer-name">' + item.n + '</div><div class="prayer-time">' + to12HourFormat(item.tm) + '</div></div>';
-            });
-            box.innerHTML = html;
-        }
-    } catch (e) {
-        box.innerHTML = "<p style='text-align:center; color:red; grid-column: 1/-1;'>সময়সূচি লোড করতে সমস্যা হচ্ছে: " + e.message + "</p>";
-    }
-}
-
-// ৩. স্টপওয়াচ ও টাইমার বাটন
-var swMode = 'stopwatch', swRun = false, swInt = null, swMs = 0, tmMs = 0, lastTick = 0, lapNo = 0;
-
-function toggleStopwatch() {
-    var sw = document.getElementById('stopwatch-section');
-    if (!sw) return;
-    if (sw.style.display === 'block') { sw.style.display = 'none'; }
-    else { closeOtherBoxes('stopwatch-section'); sw.style.display = 'block'; sw.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-}
-
-function switchSwMode(m) {
-    resetSw();
-    swMode = m;
-    document.getElementById('sw-tab-stopwatch').classList.toggle('active', m === 'stopwatch');
-    document.getElementById('sw-tab-timer').classList.toggle('active', m === 'timer');
-    document.getElementById('timer-setup-area').style.display = m === 'timer' ? 'flex' : 'none';
-    document.getElementById('sw-lap-btn').style.display = m === 'stopwatch' ? 'inline-block' : 'none';
-}
-
-function updateSwUI(ms) {
-    if (ms < 0) ms = 0;
-    var secTotal = Math.floor(ms / 1000);
-    var m = Math.floor(secTotal / 60);
-    var s = secTotal % 60;
-    var cs = Math.floor((ms % 1000) / 10);
-    document.getElementById('sw-min').innerText = m < 10 ? "0" + m : m;
-    document.getElementById('sw-sec').innerText = s < 10 ? "0" + s : s;
-    document.getElementById('sw-ms').innerText = "." + (cs < 10 ? "0" + cs : cs);
-}
-
-function setTimerDuration() {
-    var m = parseInt(document.getElementById('timer-min-input').value, 10) || 0;
-    var s = parseInt(document.getElementById('timer-sec-input').value, 10) || 0;
-    tmMs = (m * 60 + s) * 1000;
-    updateSwUI(tmMs);
-}
-
-function startPauseSw() {
-    var btn = document.getElementById('sw-start-btn');
-    if (!swRun) {
-        if (swMode === 'timer' && tmMs <= 0) {
-            setTimerDuration();
-            if (tmMs <= 0) { alert("দয়া করে মিনিট বা সেকেন্ড সেট করুন!"); return; }
-        }
-        swRun = true;
-        btn.innerText = "Pause";
-        lastTick = Date.now();
-        swInt = setInterval(function() {
-            var now = Date.now();
-            var d = now - lastTick;
-            lastTick = now;
-            if (swMode === 'stopwatch') { swMs += d; updateSwUI(swMs); }
-            else {
-                tmMs -= d;
-                if (tmMs <= 0) { tmMs = 0; updateSwUI(0); clearInterval(swInt); swRun = false; btn.innerText = "Start"; playBeep(); }
-                else { updateSwUI(tmMs); }
-            }
-        }, 30);
-    } else {
-        swRun = false; clearInterval(swInt); btn.innerText = "Continue";
-    }
-}
-
-function resetSw() {
-    swRun = false; clearInterval(swInt); swMs = 0; tmMs = 0; lapNo = 0; updateSwUI(0);
-    document.getElementById('sw-start-btn').innerText = "Start";
-    document.getElementById('sw-laps-list').innerHTML = "";
-}
-
-function recordLap() {
-    if (swMode !== 'stopwatch' || swMs === 0) return;
-    lapNo++;
-    var row = document.createElement('div');
-    row.className = 'sw-lap-row';
-    row.innerHTML = '<span>Lap ' + lapNo + '</span><strong>' + document.getElementById('sw-min').innerText + ':' + document.getElementById('sw-sec').innerText + document.getElementById('sw-ms').innerText + '</strong>';
-    var list = document.getElementById('sw-laps-list');
-    list.insertBefore(row, list.firstChild);
-}
-
-function playBeep() {
-    try {
-        var ctx = new (window.AudioContext || window.webkitAudioContext)();
-        var c = 0;
-        var t = setInterval(function() {
-            var osc = ctx.createOscillator(), g = ctx.createGain();
-            osc.frequency.setValueAtTime(880, ctx.currentTime);
-            g.gain.setValueAtTime(0.3, ctx.currentTime);
-            osc.connect(g); g.connect(ctx.destination);
-            osc.start(); osc.stop(ctx.currentTime + 0.25);
-            if (++c >= 5) clearInterval(t);
-        }, 400);
-    } catch (e) { alert("⏰ সময় শেষ হয়েছে!"); }
-}
-// ৪. ডোনেট (Donate) সেকশন ও পেমেন্ট ট্যাব পরিবর্তন
-function openDonateModal() {
-    var modal = document.getElementById('donate-modal');
-    if (!modal) return;
-    if (modal.style.display === 'block') {
-        modal.style.display = 'none';
-    } else {
-        closeOtherBoxes('donate-modal');
-        modal.style.display = 'block';
-        modal.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
-
-function closeDonateModal() {
-    var modal = document.getElementById('donate-modal');
-    if (modal) modal.style.display = 'none';
-}
-
-function switchPaymentTab(method) {
-    var isBkash = method === 'bkash';
-    var tabBkash = document.getElementById('tab-bkash');
-    var tabBank = document.getElementById('tab-bank');
-    var checkBkash = document.getElementById('check-bkash');
-    var checkBank = document.getElementById('check-bank');
-    var contentBkash = document.getElementById('content-bkash');
-    var contentBank = document.getElementById('content-bank');
-
-    if (tabBkash) tabBkash.classList.toggle('active', isBkash);
-    if (tabBank) tabBank.classList.toggle('active', !isBkash);
-    if (checkBkash) checkBkash.style.display = isBkash ? 'flex' : 'none';
-    if (checkBank) checkBank.style.display = !isBkash ? 'flex' : 'none';
-    if (contentBkash) contentBkash.style.display = isBkash ? 'block' : 'none';
-    if (contentBank) contentBank.style.display = !isBkash ? 'block' : 'none';
-}
-
-function copyText(elementId, btnElement) {
-    var el = document.getElementById(elementId);
-    if (!el) return;
-    var text = el.innerText.trim();
-    navigator.clipboard.writeText(text).then(function() {
-        var orig = btnElement.innerText;
-        btnElement.innerText = "✓ কপি হয়েছে";
-        btnElement.style.backgroundColor = "#27ae60";
-        btnElement.style.color = "#ffffff";
-        setTimeout(function() {
-            btnElement.innerText = orig;
-            btnElement.style.backgroundColor = "";
-            btnElement.style.color = "";
-        }, 2000);
-    });
-}
-// ৫. About Us এবং Contact বাটন সচল করা
-function toggleAbout() {
-    var about = document.getElementById('about-section');
-    if (!about) return;
-    if (about.style.display === 'block') {
-        about.style.display = 'none';
-    } else {
-        closeOtherBoxes('about-section');
-        about.style.display = 'block';
-        about.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
-
-function toggleContact() {
-    var contact = document.getElementById('contact-section');
-    if (!contact) return;
-    if (contact.style.display === 'block') {
-        contact.style.display = 'none';
-    } else {
-        closeOtherBoxes('contact-section');
-        contact.style.display = 'block';
-        contact.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
-
-function copyEmail() {
-    navigator.clipboard.writeText("quranerpakhi@protonmail.com").then(function() {
-        var btn = document.getElementById('email-copy-btn');
-        if (!btn) return;
-        var orig = btn.innerText;
-        btn.innerText = "✓ ইমেইল কপি হয়েছে!";
-        btn.style.backgroundColor = "#27ae60";
-        btn.style.color = "#ffffff";
-        setTimeout(function() {
-            btn.innerText = orig;
-            btn.style.backgroundColor = "";
-            btn.style.color = "";
-        }, 2500);
-    });
-}
-// ৬. আরবী ক্রিয়া রূপান্তর বা সরফ টেবিল (Qutrub + Apps Script API)
+// ১. আরবী ক্রিয়া রূপান্তর বা সরফ টেবিল (Qutrub + Apps Script API)
 var SARF_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwE8Sp-n0ouvw_IE3m9nnyd_wE0--NLZvZYOmuQ21X7wOtx8nKsJKwhqTXodQEunV0O/exec";
 var currentSarfData = null;
 
@@ -411,13 +38,16 @@ function toggleSarf() {
 }
 
 function quickSarf(verb) {
-    document.getElementById('sarf-root-input').value = verb;
+    var input = document.getElementById('sarf-root-input');
+    if (input) input.value = verb;
     fetchSarfTable();
 }
 
 async function fetchSarfTable() {
-    var verb = document.getElementById('sarf-root-input').value.trim();
+    var input = document.getElementById('sarf-root-input');
     var area = document.getElementById('sarf-result-area');
+    if (!input || !area) return;
+    var verb = input.value.trim();
     if (!verb) return;
 
     area.innerHTML = "<p style='text-align:center; color:#8e44ad; font-size:17px;'>⏳ বাব শনাক্ত করা হচ্ছে এবং সকল সিগাহ তৈরি হচ্ছে...</p>";
@@ -441,7 +71,7 @@ async function fetchSarfTable() {
 function renderSarfTabs(activeTab) {
     var area = document.getElementById('sarf-result-area');
     var d = currentSarfData;
-    if (!d) return;
+    if (!d || !area) return;
 
     var html = '<div class="sarf-meta-banner">' +
         '<strong>মূল ক্রিয়া:</strong> <span class="sarf-ar" style="font-size:22px;">' + d.verb + '</span> &nbsp;|&nbsp; ' +
@@ -473,7 +103,7 @@ function renderSarfTabs(activeTab) {
                 '<td class="sarf-ar">' + r.madi + '</td>' +
                 '<td style="color:#2c3e50; font-weight:500;">' + r.madiBn + '</td>' +
                 '<td class="sarf-ar">' + r.mudari + '</td>' +
-               '<td style="color:#1e8449; font-weight:500;">' + r.mudariBn + '</td>' +
+                '<td style="color:#1e8449; font-weight:500;">' + r.mudariBn + '</td>' +
             '</tr>';
         });
     } else if (activeTab === 'amr') {
@@ -507,11 +137,11 @@ function renderSarfTabs(activeTab) {
     }
 
     html += '</tbody></table></div>';
-    
     area.innerHTML = html;
 }
-// ৭. মডার্ন মিনিমালিস্ট কিবলা কম্পাস (Qibla Compass)
-var qiblaBearing = 277.5; // ডিফল্ট ঢাকা, বাংলাদেশ
+
+// ২. মডার্ন মিনিমালিস্ট কিবলা কম্পাস (Qibla Compass)
+var qiblaBearing = 277.5;
 var qiblaVibrated = false;
 
 function toggleQibla() {
@@ -532,7 +162,6 @@ function toBanglaDigits(str) {
     return str.toString().replace(/\d/g, function(d) { return bn.at(parseInt(d, 10)); });
 }
 
-// জিপিএস লোকেশন অনুযায়ী কাবা শরিফের (21.4225° N, 39.8262° E) সঠিক কোণ ও দূরত্ব নির্ণয়
 function calculateQiblaFromCoords(lat, lon) {
     var kaabaLat = 21.422487 * Math.PI / 180;
     var kaabaLon = 39.826206 * Math.PI / 180;
@@ -545,7 +174,6 @@ function calculateQiblaFromCoords(lat, lon) {
     var bearing = Math.atan2(y, x) * 180 / Math.PI;
     qiblaBearing = (bearing + 360) % 360;
 
-    // দূরত্ব নির্ণয় (Haversine formula)
     var R = 6371;
     var dLat = kaabaLat - userLat;
     var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
@@ -565,7 +193,6 @@ function calculateQiblaFromCoords(lat, lon) {
 }
 
 function initQiblaCompass() {
-    // শুরুতে ডিফল্ট ঢাকা কোণ সেট করা
     calculateQiblaFromCoords(23.8103, 90.4125);
 
     if (navigator.geolocation) {
@@ -601,9 +228,9 @@ function startCompassListener() {
 function handleOrientation(event) {
     var heading = null;
     if (event.webkitCompassHeading !== undefined) {
-        heading = event.webkitCompassHeading; // iOS
+        heading = event.webkitCompassHeading;
     } else if (event.alpha !== null) {
-        heading = 360 - event.alpha; // Android
+        heading = 360 - event.alpha;
     }
 
     if (heading === null) return;
@@ -616,7 +243,6 @@ function handleOrientation(event) {
         dial.style.transform = "rotate(" + (-heading) + "deg)";
     }
 
-    // কিবলার সাথে ফোনটি মিলেছে কি না তা যাচাই (±৪ ডিগ্রি সীমার মধ্যে)
     var diff = Math.abs(((heading - qiblaBearing + 540) % 360) - 180);
     if (diff <= 4) {
         if (ring) ring.classList.add('aligned');
@@ -633,14 +259,12 @@ function handleOrientation(event) {
         if (badge) {
             badge.classList.remove('aligned');
             badge.innerText = "ফোনটি ঘুরিয়ে কাবা আইকনকে ওপরের তীরের সাথে মেলান";
-            
         }
         qiblaVibrated = false;
-
-        
     }
 }
-// ৮. লাইভ এমসিকিউ কুইজ (Google Sheet নিয়ন্ত্রিত - নিরাপদ URL ফরম্যাট)
+
+// ৩. লাইভ এমসিকিউ কুইজ (Google Sheet নিয়ন্ত্রিত)
 var QUIZ_SHEET_ID = "2PACX-1vRK-K0CoDs4UH7rOcKNmzt49v19NQqc2rbLnO3mnP3rwrjz1xnNlFTO0ia7_PJBzpfXq7GjbtwlGdbh";
 
 var allQuizBank = [];
@@ -744,7 +368,6 @@ async function initLiveQuizGate() {
             var exp = r.at(7) || "";
             var isActive = (r.at(8) || "").trim().toUpperCase();
 
-            // শুধুমাত্র I কলামে 'YES' লেখা প্রশ্নগুলোই লাইভ কুইজে নেওয়া হবে
             if (q && optA && optB && ans && isActive === "YES") {
                 allQuizBank.push({ category: cat, question: q, options: { A: optA, B: optB, C: optC, D: optD }, answer: ans, explanation: exp });
                 if (categories.indexOf(cat) === -1) categories.push(cat);
@@ -778,8 +401,6 @@ async function initLiveQuizGate() {
     }
 }
 
-
-
 function startLiveQuiz(questionLimit) {
     var nameInput = document.getElementById('quiz-student-name').value.trim();
     if (!nameInput) {
@@ -795,11 +416,9 @@ function startLiveQuiz(questionLimit) {
     var filtered = quizSelectedCategory === "ALL" ? allQuizBank.slice() : allQuizBank.filter(function(item) { return item.category === quizSelectedCategory; });
     if (filtered.length === 0) filtered = allQuizBank.slice();
 
-    // প্রশ্ন এলোমেলো (Shuffle) করে নির্ধারিত সংখ্যায় নেওয়া
     filtered.sort(function() { return 0.5 - Math.random(); });
     activeQuizQuestions = filtered.slice(0, questionLimit);
 
-    // প্রতি প্রশ্নে ৩০ সেকেন্ড হিসেবে মোট সেকেন্ড নির্ধারণ
     quizSecondsLeft = activeQuizQuestions.length * 30;
     renderActiveQuizQuestions();
     startQuizCountdown();
@@ -808,7 +427,6 @@ function startLiveQuiz(questionLimit) {
 function renderActiveQuizQuestions() {
     var box = document.getElementById('quiz-main-container');
     
-    // স্ক্রল করলেও টাইমার যেন সবসময় স্ক্রিনের ওপরে স্থির থাকে (Fixed Floating Bar)
     var html = '<div id="quiz-floating-timer" style="position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 720px; z-index: 9999; background: #2c3e50; color: #ffffff; padding: 12px 18px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,0.25); font-weight: bold;">' +
         '<span style="font-size: 15px;">👤 ' + quizStudentName + ' (' + (quizSelectedCategory === "ALL" ? "সকল বিষয়" : quizSelectedCategory) + ')</span>' +
         '<span class="quiz-timer-badge" id="quiz-timer-display" style="background: #e74c3c; color: #ffffff; padding: 5px 14px; border-radius: 20px; font-size: 16px;">⏱️ 05:00</span>' +
@@ -839,7 +457,6 @@ function renderActiveQuizQuestions() {
     updateQuizTimerUI();
 }
 
-// সাইলেন্ট লকিং: উত্তর দেওয়ার সাথে সাথে প্রশ্নটি লক হবে, লাল/সবুজ দেখাবে না
 function selectAndLockOption(qIndex, chosenOpt) {
     if (quizIsSubmitted || userQuizAnswers.hasOwnProperty(qIndex)) return;
 
@@ -876,7 +493,6 @@ function updateQuizTimerUI() {
     el.innerText = "⏱️ " + (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs);
 }
 
-// হোয়াটসঅ্যাপ গ্রুপে সরাসরি ফলাফল শেয়ার করার ফাংশন (অ্যাপ ও ব্রাউজার বান্ধব)
 function shareQuizOnWhatsApp(studentName, score, total, percent, category) {
     var catName = (category === "ALL") ? "সকল বিষয়" : category;
     var siteLink = ["https:/", "quranerpakhi.github.io"].join("/");
@@ -886,12 +502,10 @@ function shareQuizOnWhatsApp(studentName, score, total, percent, category) {
         "🏆 *প্রাপ্ত স্কোর:* " + score + " / " + total + " (" + percent + "%)\n\n" +
         "আপনিও আরবী ভাষা শিখতে ও কুইজে অংশ নিতে ভিজিট করুন:\n" + siteLink;
 
-    // ১. ব্যাকআপ হিসেবে ফলাফলটি ক্লিপবোর্ডে কপি করে রাখা
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareMsg).catch(function() {});
     }
 
-    // ২. মোবাইল নেটিভ শেয়ার অপশন থাকলে সেটি চালু করা
     if (navigator.share) {
         navigator.share({
             title: "কুরআনের পাখি — লাইভ কুইজ ফলাফল",
@@ -914,7 +528,6 @@ function openClassWhatsAppGroup() {
     window.location.href = groupUrl;
 }
 
-// কুইজ শেষে অভিনন্দন কার্ড এবং সবুজ-লাল রঙ ও ব্যাখ্যাসহ রিভিউ
 function finishAndGradeQuiz(isTimeUp) {
     if (quizIsSubmitted) return;
     quizIsSubmitted = true;
@@ -941,7 +554,6 @@ function finishAndGradeQuiz(isTimeUp) {
         html += '<div style="background:#fadbd8; color:#78281f; padding:12px; border-radius:8px; margin-bottom:15px; font-weight:bold; text-align:center;">⏰ নির্ধারিত সময় শেষ হয়ে গেছে! আপনার উত্তরগুলো স্বয়ংক্রিয়ভাবে লক ও জমা নেওয়া হয়েছে।</div>';
     }
 
-    // অভিনন্দন কার্ড + হোয়াটসঅ্যাপ শেয়ার ও গ্রুপ বাটন
     html += '<div class="congrats-card" style="background: linear-gradient(135deg, #008080, #16a085); color: #ffffff; border-radius: 16px; padding: 28px 20px; text-align: center; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0, 128, 128, 0.25); border: 4px solid #f1c40f;">' +
         '<div style="font-size:15px; opacity:0.95; margin-bottom:6px;">🕌 কুরআনের পাখি — লাইভ কুইজ ফলাফল</div>' +
         '<h3 style="font-size:24px; margin:8px 0; color:#ffffff;">' + greetingTitle + '</h3>' +
@@ -998,7 +610,8 @@ function finishAndGradeQuiz(isTimeUp) {
     box.innerHTML = html;
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-// ৯. আরবী ও ইংরেজি সংখ্যা সুইচসহ ক্লাসিক ৯×৯ সুডোকু গেম (Auto-Save সহ)
+
+// ৪. আরবী ও ইংরেজি সংখ্যা সুইচসহ ক্লাসিক ৯×৯ সুডোকু গেম (Auto-Save সহ)
 var sdkSolution = [];
 var sdkUserGrid = [];
 var sdkGivenGrid = [];
@@ -1021,7 +634,6 @@ function formatSdkDigit(n) {
     return sdkUseArabic ? ARABIC_DIGITS.at(n) : n.toString();
 }
 
-// খেলার বর্তমান অবস্থা ব্রাউজার/অ্যাপে স্থায়ীভাবে সেভ রাখা
 function saveSudokuState() {
     if (sdkGameOver || sdkSolution.length === 0) {
         localStorage.removeItem(SUDOKU_STORAGE_KEY);
@@ -1044,7 +656,6 @@ function saveSudokuState() {
     } catch (e) {}
 }
 
-// সেভ করা খেলা পুনরায় লোড করা
 function loadSavedSudokuState() {
     try {
         var raw = localStorage.getItem(SUDOKU_STORAGE_KEY);
@@ -1108,7 +719,6 @@ function runSudokuTimer() {
         if (!sdkGameOver && !sdkPaused) {
             sdkSeconds++;
             updateSudokuTimerDisplay();
-            // প্রতি ৫ সেকেন্ড পরপর সময় অটো-সেভ রাখা
             if (sdkSeconds % 5 === 0) {
                 saveSudokuState();
             }
@@ -1139,7 +749,6 @@ function toggleSudokuPause() {
     }
 }
 
-
 function toggleSudoku() {
     var sec = document.getElementById('sudoku-section');
     if (!sec) return;
@@ -1163,7 +772,6 @@ function toggleSudoku() {
         }
     }
 }
-
 
 function toggleSudokuNumerals() {
     sdkUseArabic = !sdkUseArabic;
@@ -1433,7 +1041,6 @@ function checkSudokuWin() {
         '</div>';
 }
 
-// মোবাইল অ্যাপ মিনিমাইজ বা বন্ধ করার মুহূর্তেই তাৎক্ষণিক অটো-সেভ নিশ্চিত করা
 document.addEventListener("visibilitychange", function() {
     if (document.visibilityState === "hidden") {
         saveSudokuState();
@@ -1442,7 +1049,6 @@ document.addEventListener("visibilitychange", function() {
 window.addEventListener("pagehide", saveSudokuState);
 window.addEventListener("beforeunload", saveSudokuState);
 
-// ওপরের যেকোনো বাটন (ক্লাস নোট, অভিধান, কুরআন ইত্যাদি) ক্লিক করলে নিচের অতিরিক্ত সেকশনগুলো অটো বন্ধ করা
 document.addEventListener("click", function(e) {
     var btn = e.target.closest(".opt-btn");
     if (!btn) return;
@@ -1475,7 +1081,8 @@ document.addEventListener("click", function(e) {
         }
     });
 });
-// ১০. ক্রোম ব্রাউজার ও PWA অ্যাপে ডিসপ্লে অন রাখা (Direct Wake Lock API)
+
+// ৫. ক্রোম ব্রাউজার ও PWA অ্যাপে ডিসপ্লে অন রাখা (Direct Wake Lock API)
 var screenLockObj = null;
 
 async function keepScreenAwakeNow() {
@@ -1489,22 +1096,21 @@ async function keepScreenAwakeNow() {
     } catch (e) {}
 }
 
-// স্টপওয়াচ সেকশনের ভেতরে যেকোনো ক্লিক করলেই ডিসপ্লে জাগিয়ে রাখা
-document.addEventListener("pointerdown", function(e) {
+document.addEventListener("pointerdown", function() {
     var swSec = document.getElementById('stopwatch-section');
     if (swSec && swSec.style.display === "block") {
         keepScreenAwakeNow();
     }
 });
 
-// অ্যাপ মিনিমাইজ করে ফিরলে পুনরায় ডিসপ্লে লক সক্রিয় করা
 document.addEventListener("visibilitychange", function() {
     var swSec = document.getElementById('stopwatch-section');
     if (document.visibilityState === "visible" && swSec && swSec.style.display === "block") {
         keepScreenAwakeNow();
     }
 });
-// ১১. স্মার্ট কাস্টম "অ্যাপ ইনস্টল করুন" ব্যানার (সাইটের থিমের সাথে সামঞ্জস্যপূর্ণ)
+
+// ৬. স্মার্ট কাস্টম "অ্যাপ ইনস্টল করুন" ব্যানার
 var deferredInstallPrompt = null;
 
 function isAppAlreadyInstalled() {
@@ -1575,21 +1181,18 @@ function createCustomInstallBanner() {
     };
 }
 
-// ব্রাউজার ইনস্টল ইভেন্ট ধরলে ব্যানার দেখানো
 window.addEventListener('beforeinstallprompt', function(e) {
     e.preventDefault();
     deferredInstallPrompt = e;
     createCustomInstallBanner();
 });
 
-// কুলডাউন পিরিয়ড থাকলেও ২ সেকেন্ড পর ভিজিটরকে ব্যানার দেখানো (যদি অ্যাপটি ইনস্টল করা না থাকে)
 window.addEventListener('load', function() {
     if (!isAppAlreadyInstalled()) {
         setTimeout(createCustomInstallBanner, 2000);
     }
 });
 
-// অ্যাপ ইনস্টল সম্পন্ন হওয়ার সাথে সাথে ব্যানারটি স্থায়ীভাবে সরিয়ে ফেলা
 window.addEventListener('appinstalled', function() {
     var b = document.getElementById('kp-install-banner');
     if (b) b.style.display = 'none';
