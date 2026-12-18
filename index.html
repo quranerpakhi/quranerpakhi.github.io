@@ -12,33 +12,28 @@
 
     <!-- হেডার সেকশন -->
     <header class="site-header">
-    <!-- ১ম সারি: বামে লোগো এবং ডানে ভবিষ্যতের বাটনের জায়গা -->
-    <div class="top-bar">
-        <div class="logo">
-            <a href="index.html">
-                <img src="images/logo1.png" alt="কুরআনের পাখি লোগো" style="height: 80px; width: auto;">
-            </a>
-        </div>
-        
-        <!-- পরের ধাপে এখানে Login/Register এবং Donate বাটন বসবে -->
-                <div class="top-actions" id="top-auth-buttons">
-    <button onclick="openDonateModal()" class="donate-btn">Donate</button>
-</div>
-
+        <!-- ১ম সারি: বামে লোগো এবং ডানে ডোনেট বাটন -->
+        <div class="top-bar">
+            <div class="logo">
+                <a href="index.html">
+                    <img src="images/logo1.png" alt="কুরআনের পাখি লোগো" style="height: 80px; width: auto;">
+                </a>
+            </div>
+            
+            <div class="top-actions" id="top-auth-buttons">
+                <button onclick="openDonateModal()" class="donate-btn">Donate</button>
+            </div>
         </div>
 
-    </div>
+        <!-- ২য় সারি: মাঝামাঝি নেভিগেশন মেনু -->
+        <nav class="center-nav" aria-label="মূল নেভিগেশন">
+            <a href="index.html" id="nav-home" class="nav-link active">Home</a>
+            <a href="#about-section" id="nav-about" class="nav-link" onclick="toggleAbout()">About Us</a>
+            <a href="#contact-section" id="nav-contact" class="nav-link" onclick="toggleContact()">Contact</a>
+        </nav>
+    </header>
 
-    <!-- ২য় সারি (আপনার লাল বক্সের জায়গা): মাঝামাঝি নেভিগেশন মেনু -->
-    <nav class="center-nav">
-        <a href="index.html">Home</a>
-        <a href="#about-section" onclick="toggleAbout()">About Us</a>
-        <a href="#contact-section" onclick="toggleContact()">Contact</a>
-    </nav>
-</header>
-
-
-    <!-- হিরো সেকশন (৪টি অ্যাকশন অপশন) -->
+    <!-- হিরো সেকশন -->
     <section id="home" class="hero">
         <h1>আরবী ভাষা শিক্ষার আঙিনায় স্বাগতম</h1>
         <div class="main-options">
@@ -55,25 +50,24 @@
             <a href="#qibla-section" onclick="toggleQibla()" class="opt-btn qibla">কিবলা কম্পাস (Qibla)</a>
             <a href="#quiz-section" onclick="toggleQuiz()" class="opt-btn quiz">লাইভ কুইজ (MCQ Quiz)</a>
             <a href="#sudoku-section" onclick="toggleSudoku()" class="opt-btn sudoku">ব্রেইন সুডোকু (Sudoku)</a>
-
-
         </div>
     </section>
-        <!-- আরবী টু বাংলা ডিকশনারি সেকশন -->
+
+    <!-- আরবী টু বাংলা ডিকশনারি সেকশন -->
     <section id="dictionary-section" class="dictionary-container" style="display: none;">
         <div class="dict-box">
-                   <h2>📖 আরবী ⇄ বাংলা অভিধান</h2>
-        <p>যেকোনো আরবী বা বাংলা শব্দ লিখুন এবং সাথে সাথে অর্থ জানুন</p>
-        
-        <div class="search-box" style="position: relative; max-width: 550px; margin: 0 auto;">
-            <input type="text" id="arabic-input" oninput="autoSearchArabic()" placeholder="আরবী বা বাংলা শব্দ লিখুন (যেমন: كتاب অথবা বই)..." style="width: 100%; padding: 14px 40px 14px 18px; font-size: 18px; border-radius: 10px; border: 2px solid #ddd; outline: none; box-sizing: border-box;">
-            <span id="clear-btn" onclick="clearArabicInput()" style="display: none; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #888; cursor: pointer;">&times;</span>
-        </div>
-
+            <h2>📖 আরবী ⇄ বাংলা অভিধান</h2>
+            <p>যেকোনো আরবী বা বাংলা শব্দ লিখুন এবং সাথে সাথে অর্থ জানুন</p>
+            
+            <div class="search-box" style="position: relative; max-width: 550px; margin: 0 auto;">
+                <input type="text" id="arabic-input" oninput="autoSearchArabic()" placeholder="আরবী বা বাংলা শব্দ লিখুন (যেমন: كتاب অথবা বই)..." style="width: 100%; padding: 14px 40px 14px 18px; font-size: 18px; border-radius: 10px; border: 2px solid #ddd; outline: none; box-sizing: border-box;">
+                <span id="clear-btn" onclick="clearArabicInput()" style="display: none; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #888; cursor: pointer;">&times;</span>
+            </div>
 
             <div id="dict-result" class="dict-result"></div>
         </div>
     </section>
+
     <!-- শব্দে শব্দে কুরআন (QuranWBW) সেকশন -->
     <section id="quran-section" class="dictionary-container" style="display: none;">
         <div class="dict-box" style="max-width: 1000px; padding: 15px;">
@@ -84,6 +78,7 @@
             <iframe loading="lazy" src="https://quranwbw.com/" style="width: 100%; height: 600px; border: 1px solid #ddd; border-radius: 10px;" title="Quran Word By Word"></iframe>
         </div>
     </section>
+
     <!-- প্রশ্ন ও উত্তর (Q&A) সেকশন -->
     <section id="qa-section" class="dictionary-container" style="display: none;">
         <div class="dict-box" style="max-width: 900px; padding: 25px; text-align: left;">
@@ -93,15 +88,14 @@
                     <p style="margin: 5px 0 0; color: #666; font-size: 14px;">আপনার যেকোনো প্রশ্ন জমা দিন, উত্তর দেওয়ার পর এখানে প্রকাশিত হবে</p>
                 </div>
                 <a href="https://docs.google.com/forms/d/e/1FAIpQLSdc-cLFoJ8VsC13X2rkEnh_eRz3I7d1VXQKPtwCI3JZxkPS7A/viewform?usp=dialog" target="_blank" style="background: #2980b9; color: white; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 15px;">+ নতুন প্রশ্ন করুন</a>
-
             </div>
 
-            <!-- এখানে উত্তরসহ প্রশ্নগুলো কার্ড আকারে লোড হবে -->
             <div id="qa-list-container">
                 <p style="text-align: center; color: #666;">প্রশ্ন ও উত্তর লোড হচ্ছে...</p>
             </div>
         </div>
     </section>
+
     <!-- নামাজের সময়সূচি (Prayer Times) সেকশন -->
     <section id="prayer-section" class="dictionary-container" style="display: none;">
         <div class="dict-box" style="max-width: 900px; padding: 25px;">
@@ -111,7 +105,6 @@
                     <p id="prayer-date-display" style="margin: 5px 0 0; color: #008080; font-size: 14px; font-weight: 600;">তারিখ লোড হচ্ছে...</p>
                 </div>
                 
-                <!-- জেলা নির্বাচন ড্রপডাউন -->
                 <div>
                     <select id="city-select" onchange="loadPrayerTimes(this.value)" style="padding: 9px 15px; font-size: 15px; border-radius: 8px; border: 2px solid #16a085; outline: none; cursor: pointer; font-weight: 600; color: #2c3e50;">
                         <option value="Dhaka" selected>📍 ঢাকা (Dhaka)</option>
@@ -126,19 +119,17 @@
                 </div>
             </div>
 
-            <!-- সেহরি, সূর্যোদয় ও ইফতারের হাইলাইট বার -->
             <div id="sehri-iftar-bar" class="sehri-iftar-grid"></div>
 
-            <!-- ৫ ওয়াক্ত নামাজের কার্ড -->
             <div id="prayer-cards-container" class="prayer-grid">
                 <p style="text-align: center; color: #666; grid-column: 1 / -1;">সময়সূচি লোড হচ্ছে...</p>
             </div>
         </div>
     </section>
+
     <!-- স্টপওয়াচ ও টাইমার (Stopwatch & Timer) সেকশন -->
     <section id="stopwatch-section" class="dictionary-container" style="display: none;">
         <div class="sw-black-box">
-            <!-- ওপরের মোড পরিবর্তন বাটন (Stopwatch ও Timer) -->
             <div class="sw-top-bar">
                 <div class="sw-mode-tabs">
                     <button id="sw-tab-stopwatch" class="sw-mode-btn active" onclick="switchSwMode('stopwatch')">⏱️ স্টপওয়াচ (Stopwatch)</button>
@@ -147,7 +138,6 @@
                 <button onclick="toggleStopwatch()" class="sw-close-btn" title="বন্ধ করুন">&times;</button>
             </div>
 
-            <!-- বড় ডিজিট ডিসপ্লে (দ্বিতীয় ছবির মতো বড় ফন্ট ও মিলিসেকেন্ডসহ) -->
             <div class="sw-display-area">
                 <div class="sw-big-digits">
                     <span id="sw-min" class="sw-digit-block">00</span>
@@ -157,7 +147,6 @@
                 <div id="sw-ms" class="sw-ms-text">.00</div>
             </div>
 
-            <!-- টাইমার সময় সেট করার ঘর (শুধুমাত্র Timer মোডে দেখাবে) -->
             <div id="timer-setup-area" class="timer-inputs" style="display: none;">
                 <input type="number" id="timer-min-input" min="0" max="999" placeholder="মিনিট (Min)">
                 <span>:</span>
@@ -165,14 +154,12 @@
                 <button onclick="setTimerDuration()" class="sw-pill-btn">সেট করুন</button>
             </div>
 
-            <!-- নিচের কন্ট্রোল বাটনগুলো (ছবির মতো ক্যাপসুল শেইপ) -->
             <div class="sw-controls">
                 <button id="sw-start-btn" onclick="startPauseSw()" class="sw-pill-btn primary">Start</button>
                 <button id="sw-lap-btn" onclick="recordLap()" class="sw-pill-btn">Lap</button>
                 <button onclick="resetSw()" class="sw-pill-btn">Reset</button>
             </div>
 
-            <!-- ল্যাপ (Lap) তালিকা -->
             <div id="sw-laps-list" class="sw-laps-container"></div>
         </div>
     </section>
@@ -187,7 +174,6 @@
             <button onclick="fetchSarfTable()" class="sarf-go-btn">রূপান্তর দেখুন</button>
         </div>
 
-        <!-- দ্রুত পরীক্ষার জন্য ৩, ৪, ৫ ও ৬ অক্ষরের নমুনা বাটন -->
         <div class="sarf-quick-chips">
             <button onclick="quickSarf('كَتَبَ')">كَتَبَ (৩ অক্ষর)</button>
             <button onclick="quickSarf('عَلِمَ')">عَلِمَ (৩ অক্ষর)</button>
@@ -197,22 +183,18 @@
             <button onclick="quickSarf('اِسْتَغْفَرَ')">اِسْتَغْفَرَ (৬ অক্ষর)</button>
         </div>
 
-        <!-- ফলাফল ও ট্যাব কন্টেইনার -->
         <div id="sarf-result-area" style="margin-top: 20px;"></div>
     </section>
+
     <!-- মডার্ন মিনিমালিস্ট কিবলা কম্পাস (Qibla Compass) সেকশন -->
     <section id="qibla-section" class="dictionary-container" style="display: none;">
         <h2>🧭 কিবলা কম্পাস (Qibla Direction)</h2>
         <p id="qibla-location-status">সঠিক দিক নির্ণয়ের জন্য ফোনটি সমতলভাবে হাতে রাখুন</p>
 
         <div class="qibla-wrapper">
-            <!-- স্ট্যাটাস ব্যাজ -->
             <div id="qibla-match-badge" class="qibla-badge">ফোনটি ঘুরিয়ে কাবা আইকনকে ওপরের তীরের সাথে মেলান</div>
-
-            <!-- স্থির ওপরের নির্দেশক তীর -->
             <div class="qibla-top-marker">▼</div>
 
-            <!-- ঘূর্ণায়মান কম্পাস ডায়াল -->
             <div class="compass-outer-ring" id="compass-ring">
                 <div class="compass-dial" id="compass-dial">
                     <span class="dir-mark dir-n">N</span>
@@ -220,7 +202,6 @@
                     <span class="dir-mark dir-s">S</span>
                     <span class="dir-mark dir-w">W</span>
 
-                    <!-- কাবা নির্দেশক কাঁটা -->
                     <div class="qibla-pointer-arm" id="qibla-pointer-arm">
                         <div class="kaaba-icon-box">🕋</div>
                         <div class="pointer-line"></div>
@@ -230,7 +211,6 @@
                 </div>
             </div>
 
-            <!-- তথ্য কার্ড -->
             <div class="qibla-info-grid">
                 <div class="qibla-info-box">
                     <span>কিবলার কোণ</span>
@@ -242,7 +222,6 @@
                 </div>
             </div>
 
-            <!-- আইফোন বা সেন্সর অনুমতি বাটন -->
             <button id="qibla-perm-btn" onclick="requestCompassPermission()" class="qibla-action-btn">📍 লোকেশন ও সেন্সর আপডেট করুন</button>
         </div>
     </section>
@@ -252,13 +231,13 @@
         <h2>📝 লাইভ এমসিকিউ কুইজ (MCQ Quiz)</h2>
         <div id="quiz-main-container" style="max-width: 750px; margin: 15px auto 0 auto;"></div>
     </section>
+
     <!-- আরবী ও ইংরেজি সংখ্যা সুইচসহ ক্লাসিক ৯×৯ সুডোকু সেকশন -->
     <section id="sudoku-section" class="dictionary-container" style="display: none;">
         <h2>🧩 ব্রেইন সুডোকু (Mind Focus Sudoku)</h2>
         <p>মনোযোগ ও যুক্তি শক্তি বৃদ্ধির জন্য আরবী বা ইংরেজি সংখ্যায় সুডোকু খেলুন</p>
 
         <div class="sudoku-wrapper">
-            <!-- টপ কন্ট্রোল বার: লেভেল ও সংখ্যা সুইচ -->
             <div class="sudoku-top-controls">
                 <select id="sudoku-level" onchange="startNewSudoku()">
                     <option value="easy">সহজ (Easy)</option>
@@ -270,26 +249,20 @@
                 <button onclick="startNewSudoku()" class="sudoku-pill-btn new-game">🔄 নতুন খেলা</button>
             </div>
 
-            <!-- স্ট্যাটাস বার: ভুল (Mistakes) ও টাইমার -->
             <div class="sudoku-status-bar">
                 <span id="sudoku-mistakes">❌ ভুল: 0 / 3</span>
                 <span id="sudoku-timer">⏱️ 00:00</span>
             </div>
 
-            <!-- ৯×৯ সুডোকু বোর্ড -->
             <div id="sudoku-board" class="sudoku-grid"></div>
 
-            <!-- অ্যাকশন টুলস: পেন্সিল নোট, মুছুন, হিন্ট -->
             <div class="sudoku-tools-row">
                 <button id="sudoku-notes-btn" onclick="toggleSudokuNotes()" class="sudoku-tool-btn">✏️ পেন্সিল নোট: OFF</button>
                 <button onclick="eraseSudokuCell()" class="sudoku-tool-btn">🧹 মুছুন</button>
                 <button id="sudoku-hint-btn" onclick="useSudokuHint()" class="sudoku-tool-btn">💡 হিন্ট (2)</button>
             </div>
 
-            <!-- ১-৯ নাম্বার প্যাড -->
             <div id="sudoku-numpad" class="sudoku-numpad"></div>
-
-            <!-- খেলা শেষ বা গেম ওভার মেসেজ বক্স -->
             <div id="sudoku-message-box"></div>
         </div>
     </section>
@@ -297,172 +270,163 @@
     <!-- সার্ভিস/নোট সেকশন -->
     <section id="notes" class="notes-section" style="display: none;">
         <h2 id="section-title">রেগুলার ক্লাস নোটসমূহ</h2>
-        <div class="notes-grid" id="notes-container">
-            <!-- জাভাস্ক্রিপ্ট এর মাধ্যমে এখানে বক্সগুলো অটো তৈরি হবে -->
+        <div class="notes-grid" id="notes-container"></div>
+    </section>
+
+    <!-- আকর্ষণীয় About Us সেকশন -->
+    <section id="about-section" class="about-container" style="display: none;">
+        <div class="about-wrapper">
+            <div class="about-card">
+                <div class="about-badge">🌿 কুরআনের পাখি — আরবী শিক্ষা কেন্দ্র</div>
+                <h2>আমাদের সম্পর্কে (About Us)</h2>
+                <p class="about-lead">
+                    সহজ ও আধুনিক পদ্ধতিতে কুরআনের ভাষা আরবী শেখানোর একটি অনলাইন প্ল্যাটফর্ম।
+                </p>
+                <div class="about-details" style="text-align: left;">
+                    <p style="margin-bottom: 18px; text-align: justify;">
+                        "যে ভাষা দিয়ে রচিত হয়েছে আমাদের পরকালের মুক্তির সনদ আল-কোরআন, সেই পবিত্র আরবি ভাষা সহজভাবে হৃদয়ঙ্গম করা এবং নিজেদের জীবনকে কুরআনের আলোয় আলোকিত করার এক আন্তরিক ও সম্মিলিত প্রচেষ্টা। অলসতা আর অবহেলা কাটিয়ে হাতের কাছের সুযোগকে কাজে লাগিয়ে প্রতিদিন একটু একটু করে আরবি ভাষা শেখার প্রত্যয়ে—আমাদের এই কাফেলা এগিয়ে চলুক সঠিক জ্ঞান ও উপলব্ধির পথে।"
+                    </p>
+
+                    <h3 style="color: #008080; font-size: 18px; margin-bottom: 12px;">📌 আমাদের দায়িত্ব:</h3>
+
+                    <p style="margin-bottom: 14px; background: #f8fcfb; padding: 12px 15px; border-left: 4px solid #008080; border-radius: 6px;">
+                        <strong>১. নিয়মিত চর্চা ও সক্রিয়তা:</strong> যে পাঠ বা আলোচনা দেওয়া হবে, তা মনোযোগ সহকারে পড়ার চেষ্টা করুন এবং নিয়মিত অনুশীলনে অংশ নিন। আলস্য বা অবহেলা এড়িয়ে প্রতিদিন অন্তত কিছুটা সময় দিন।
+                    </p>
+
+                    <p style="margin-bottom: 14px; background: #f8fcfb; padding: 12px 15px; border-left: 4px solid #008080; border-radius: 6px;">
+                        <strong>২. পরস্পরকে সহযোগিতা:</strong> এটি আমাদের যৌথ শেখার জায়গা। কেউ কোনো বিষয় বুঝতে না পারলে তাকে সহজভাবে বুঝিয়ে দিন এবং একে অপরকে উৎসাহ ও সহযোগিতা করুন। ভুল থেকেই মানুষ শেখে, তাই ভুল করলে ভয় পাবেন না।
+                    </p>
+
+                    <p style="margin-bottom: 20px; background: #f8fcfb; padding: 12px 15px; border-left: 4px solid #008080; border-radius: 6px;">
+                        <strong>৩. সৌজন্য ও মার্জিত আচরণ:</strong> গ্রুপের সব সদস্যের প্রতি পারস্পরিক শ্রদ্ধা, ভক্তি ও সৌহার্দ্যপূর্ণ আচরণ বজায় রাখুন। গঠনমূলক আলোচনা ছাড়া অন্য কোনো অপ্রাসঙ্গিক বা তাত্ত্বিক বিতর্কে জড়ানো থেকে বিরত থাকুন।
+                    </p>
+
+                    <p style="text-align: center; font-weight: bold; color: #2c3e50; background: #fef9e7; padding: 12px; border-radius: 8px;">
+                        ✨ মূল লক্ষ্য: “অলসতা ও অবহেলা ভেঙে হাতের কাছের সুযোগকে কাজে লাগিয়ে আল্লাহর কালাম অনুধাবনের যোগ্যতা অর্জনই আমাদের একমাত্র লক্ষ্য।” ✨
+                    </p>
+                </div>
+
+                <div class="about-features">
+                    <div class="f-item">✅ সহজবোধ্য ক্লাস নোট</div>
+                    <div class="f-item">✅ শব্দে শব্দে কুরআন ও অভিধান</div>
+                    <div class="f-item">✅ সরাসরি প্রশ্নোত্তর সুবিধা</div>
+                </div>
+            </div>
         </div>
     </section>
-    <!-- আকর্ষণীয় About Us সেকশন -->
-<section id="about-section" class="about-container" style="display: none;">
-    <div class="about-wrapper">
-        <div class="about-card">
-            <div class="about-badge">🌿 কুরআনের পাখি — আরবী শিক্ষা কেন্দ্র</div>
-            <h2>আমাদের সম্পর্কে (About Us)</h2>
-            <p class="about-lead">
-                সহজ ও আধুনিক পদ্ধতিতে কুরআনের ভাষা আরবী শেখানোর একটি অনলাইন প্ল্যাটফর্ম।
-            </p>
-                       <div class="about-details" style="text-align: left;">
-                <p style="margin-bottom: 18px; text-align: justify;">
-                    "যে ভাষা দিয়ে রচিত হয়েছে আমাদের পরকালের মুক্তির সনদ আল-কোরআন, সেই পবিত্র আরবি ভাষা সহজভাবে হৃদয়ঙ্গম করা এবং নিজেদের জীবনকে কুরআনের আলোয় আলোকিত করার এক আন্তরিক ও সম্মিলিত প্রচেষ্টা। অলসতা আর অবহেলা কাটিয়ে হাতের কাছের সুযোগকে কাজে লাগিয়ে প্রতিদিন একটু একটু করে আরবি ভাষা শেখার প্রত্যয়ে—আমাদের এই কাফেলা এগিয়ে চলুক সঠিক জ্ঞান ও উপলব্ধির পথে।"
-                </p>
 
-                <h3 style="color: #008080; font-size: 18px; margin-bottom: 12px;">📌 আমাদের দায়িত্ব:</h3>
-
-                <p style="margin-bottom: 14px; background: #f8fcfb; padding: 12px 15px; border-left: 4px solid #008080; border-radius: 6px;">
-                    <strong>১. নিয়মিত চর্চা ও সক্রিয়তা:</strong> যে পাঠ বা আলোচনা দেওয়া হবে, তা মনোযোগ সহকারে পড়ার চেষ্টা করুন এবং নিয়মিত অনুশীলনে অংশ নিন। আলস্য বা অবহেলা এড়িয়ে প্রতিদিন অন্তত কিছুটা সময় দিন।
-                </p>
-
-                <p style="margin-bottom: 14px; background: #f8fcfb; padding: 12px 15px; border-left: 4px solid #008080; border-radius: 6px;">
-                    <strong>২. পরস্পরকে সহযোগিতা:</strong> এটি আমাদের যৌথ শেখার জায়গা। কেউ কোনো বিষয় বুঝতে না পারলে তাকে সহজভাবে বুঝিয়ে দিন এবং একে অপরকে উৎসাহ ও সহযোগিতা করুন। ভুল থেকেই মানুষ শেখে, তাই ভুল করলে ভয় পাবেন না।
-                </p>
-
-                <p style="margin-bottom: 20px; background: #f8fcfb; padding: 12px 15px; border-left: 4px solid #008080; border-radius: 6px;">
-                    <strong>৩. সৌজন্য ও মার্জিত আচরণ:</strong> গ্রুপের সব সদস্যের প্রতি পারস্পরিক শ্রদ্ধা, ভক্তি ও সৌহার্দ্যপূর্ণ আচরণ বজায় রাখুন। গঠনমূলক আলোচনা ছাড়া অন্য কোনো অপ্রাসঙ্গিক বা তাত্ত্বিক বিতর্কে জড়ানো থেকে বিরত থাকুন।
-                </p>
-
-                <p style="text-align: center; font-weight: bold; color: #2c3e50; background: #fef9e7; padding: 12px; border-radius: 8px;">
-                    ✨ মূল লক্ষ্য: “অলসতা ও অবহেলা ভেঙে হাতের কাছের সুযোগকে কাজে লাগিয়ে আল্লাহর কালাম অনুধাবনের যোগ্যতা অর্জনই আমাদের একমাত্র লক্ষ্য।” ✨
-                </p>
+    <!-- আকর্ষণীয় Contact সেকশন -->
+    <section id="contact-section" class="contact-container" style="display: none;">
+        <div class="contact-wrapper">
+            <div class="contact-header">
+                <h2>📞 আমাদের সাথে যোগাযোগ করুন</h2>
+                <p>আরবী ভাষা শিক্ষা ও ক্লাস সংক্রান্ত যেকোনো তথ্যের জন্য নির্দ্বিধায় যোগাযোগ করুন</p>
             </div>
 
-            <div class="about-features">
-                <div class="f-item">✅ সহজবোধ্য ক্লাস নোট</div>
-                <div class="f-item">✅ শব্দে শব্দে কুরআন ও অভিধান</div>
-                <div class="f-item">✅ সরাসরি প্রশ্নোত্তর সুবিধা</div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- আকর্ষণীয় Contact সেকশন -->
-<section id="contact-section" class="contact-container" style="display: none;">
-    <div class="contact-wrapper">
-        <div class="contact-header">
-            <h2>📞 আমাদের সাথে যোগাযোগ করুন</h2>
-            <p>আরবী ভাষা শিক্ষা ও ক্লাস সংক্রান্ত যেকোনো তথ্যের জন্য নির্দ্বিধায় যোগাযোগ করুন</p>
-        </div>
-
-        <div class="contact-grid">
-            <!-- ইমেইল কার্ড -->
-            <div class="contact-card">
-                <div class="c-icon" style="background: #e8f8f5; color: #008080;">✉️</div>
-                <h3>ইমেইল পাঠান</h3>
-                <p>যেকোনো প্রশ্ন বা পরামর্শের জন্য</p>
-                <a href="mailto:quranerpakhi@protonmail.com" onclick="copyEmail(event)" id="email-copy-btn" class="c-link" title="ক্লিক করে ইমেইল কপি করুন">quranerpakhi@protonmail.com</a>
-
-            </div>
-
-            <!-- ফোন নাম্বার কার্ড -->
-            <div class="contact-card">
-                <div class="c-icon" style="background: #fef9e7; color: #f39c12;">📱</div>
-                <h3>সরাসরি কল করুন</h3>
-                <p>সকাল ১০টা থেকে রাত ১০টা পর্যন্ত</p>
-                <a href="tel:+8801720003870" class="c-link">+880 1720-003870</a>
-            </div>
-
-            <!-- হোয়াটসঅ্যাপ কার্ড -->
-            <div class="contact-card">
-                <div class="c-icon" style="background: #eafaf1; color: #27ae60;">💬</div>
-                <h3>হোয়াটসঅ্যাপ</h3>
-                <p>দ্রুত মেসেজ বা ভয়েস নোটের জন্য</p>
-                <a href="https://wa.me/8801720003870" target="_blank" class="c-link">মেসেজ দিন ↗</a>
-            </div>
-        </div>
-    </div>
-</section>
-
-   <!-- প্রফেশনাল Donate সেকশন (অটো স্ক্রল এবং সঠিক QR কোডসহ) -->
-<section id="donate-modal" class="contact-container" style="display: none; background: #f4f9f8; border-top: 2px solid #008080;">
-    <div class="donate-pro-box" style="margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
-        <span onclick="closeDonateModal()" class="auth-close-btn" title="বন্ধ করুন">&times;</span>
-        
-        <div class="donate-pro-grid">
-            <!-- বামপাশের কলাম: Payment Methods -->
-            <div class="payment-sidebar">
-                <h3 style="margin-top: 0; margin-bottom: 15px; color: #1a252f; font-size: 18px;">Payment Methods</h3>
-                
-                <div id="tab-bkash" class="pay-method-btn active" onclick="switchPaymentTab('bkash')">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 30px;"></span>
-                        <span style="font-weight: 600;">bKash</span>
-                    </div>
-                    <span class="check-badge" id="check-bkash">✓</span>
+            <div class="contact-grid">
+                <div class="contact-card">
+                    <div class="c-icon" style="background: #e8f8f5; color: #008080;">✉️</div>
+                    <h3>ইমেইল পাঠান</h3>
+                    <p>যেকোনো প্রশ্ন বা পরামর্শের জন্য</p>
+                    <a href="mailto:quranerpakhi@protonmail.com" onclick="copyEmail(event)" id="email-copy-btn" class="c-link" title="ক্লিক করে ইমেইল কপি করুন">quranerpakhi@protonmail.com</a>
                 </div>
 
-                <div id="tab-bank" class="pay-method-btn" onclick="switchPaymentTab('bank')">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 20px;">🏦</span>
-                        <span style="font-weight: 600;">Bank Transfer (bd)</span>
-                    </div>
-                    <span class="check-badge" id="check-bank" style="display: none;">✓</span>
+                <div class="contact-card">
+                    <div class="c-icon" style="background: #fef9e7; color: #f39c12;">📱</div>
+                    <h3>সরাসরি কল করুন</h3>
+                    <p>সকাল ১০টা থেকে রাত ১০টা পর্যন্ত</p>
+                    <a href="tel:+8801720003870" class="c-link">+880 1720-003870</a>
+                </div>
+
+                <div class="contact-card">
+                    <div class="c-icon" style="background: #eafaf1; color: #27ae60;">💬</div>
+                    <h3>হোয়াটসঅ্যাপ</h3>
+                    <p>দ্রুত মেসেজ বা ভয়েস নোটের জন্য</p>
+                    <a href="https://wa.me/8801720003870" target="_blank" class="c-link">মেসেজ দিন ↗</a>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <!-- ডানপাশের কলাম: বিস্তারিত তথ্য -->
-            <div class="payment-details-card">
-                <!-- বিকাশ সেকশন -->
-                <div id="content-bkash">
-                    <h2 style="margin-top: 0; color: #1a252f;">বিকাশ সেন্ড মানি</h2>
-                    <p style="color: #444; font-size: 15px; line-height: 1.7;">
-                        সংগত কারণে আমরা বিকাশ ব্যবহার অনুৎসাহিত করছি, তারপরও এমন কেউ যদি থাকেন যার বিকাশ ছাড়া অন্য অপশন নেই, তাহলে বিকাশে পাঠাতে পারেন। বিকাশ বা ব্যাংক অ্যাপ দিয়ে সেন্ড মানি অপশন থেকে নিচের পার্সোনাল একাউন্টে অনুদান পাঠাতে পারবেন।
-                    </p>
+    <!-- প্রফেশনাল Donate সেকশন -->
+    <section id="donate-modal" class="contact-container" style="display: none; background: #f4f9f8; border-top: 2px solid #008080;">
+        <div class="donate-pro-box" style="margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
+            <span onclick="closeDonateModal()" class="auth-close-btn" title="বন্ধ করুন">&times;</span>
+            
+            <div class="donate-pro-grid">
+                <div class="payment-sidebar">
+                    <h3 style="margin-top: 0; margin-bottom: 15px; color: #1a252f; font-size: 18px;">Payment Methods</h3>
                     
-                    <div class="info-copy-row">
-                        <span>বিকাশ পার্সোনাল একাউন্ট নাম্বারঃ <strong id="bkash-num-text" style="font-size: 18px; color: #e2136e;">01720003870</strong></span>
-                        <button onclick="copyText('bkash-num-text', this)" class="pro-copy-btn">📋 কপি করুন</button>
+                    <div id="tab-bkash" class="pay-method-btn active" onclick="switchPaymentTab('bkash')">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 20px;">📱</span>
+                            <span style="font-weight: 600;">bKash</span>
+                        </div>
+                        <span class="check-badge" id="check-bkash">✓</span>
                     </div>
 
-                    <!-- বিকাশ QR কোড (.jpeg ফরম্যাটে ঠিক করা হয়েছে) -->
-                    <div style="text-align: center; margin-top: 20px;">
-                        <img src="images/bkash-qr.jpeg" alt="bKash QR Code" style="max-width: 240px; width: 100%; border-radius: 12px; border: 1px solid #eee; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                    <div id="tab-bank" class="pay-method-btn" onclick="switchPaymentTab('bank')">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 20px;">🏦</span>
+                            <span style="font-weight: 600;">Bank Transfer (bd)</span>
+                        </div>
+                        <span class="check-badge" id="check-bank" style="display: none;">✓</span>
                     </div>
                 </div>
 
-                <!-- সিটি ব্যাংক ইনফরমেশন সেকশন -->
-                <div id="content-bank" style="display: none;">
-                    <h2 style="margin-top: 0; color: #1a252f;">The City Bank</h2>
-                    <div class="bank-info-list">
-                        <p><strong>Bank Name:</strong> The City Bank PLC</p>
-                        <p><strong>Account Name:</strong> MOHAMMAD SAIFUL GANI</p>
-                        <p><strong>Account Type:</strong> INSTA KIT SAVINGS ACCOUNT</p>
-                        <p>
-                            <strong>Account Number:</strong> <strong id="bank-acc-text" style="color: #008080; font-size: 16px;">2303376895001</strong>
-                            <button onclick="copyText('bank-acc-text', this)" class="pro-copy-btn" style="margin-left: 8px; padding: 3px 10px; font-size: 12px;">📋 কপি করুন</button>
+                <div class="payment-details-card">
+                    <div id="content-bkash">
+                        <h2 style="margin-top: 0; color: #1a252f;">বিকাশ সেন্ড মানি</h2>
+                        <p style="color: #444; font-size: 15px; line-height: 1.7;">
+                            সংগত কারণে আমরা বিকাশ ব্যবহার অনুৎসাহিত করছি, তারপরও এমন কেউ যদি থাকেন যার বিকাশ ছাড়া অন্য অপশন নেই, তাহলে বিকাশে পাঠাতে পারেন। বিকাশ বা ব্যাংক অ্যাপ দিয়ে সেন্ড মানি অপশন থেকে নিচের পার্সোনাল একাউন্টে অনুদান পাঠাতে পারবেন।
                         </p>
-                        <p><strong>Branch Name:</strong> MOUCHAK BRANCH</p>
-                        <p>
-                            <strong>Routing Number:</strong> <span id="bank-routing-text">225274361</span>
-                            <button onclick="copyText('bank-routing-text', this)" class="pro-copy-btn" style="margin-left: 8px; padding: 3px 10px; font-size: 12px;">📋 কপি</button>
-                        </p>
+                        
+                        <div class="info-copy-row">
+                            <span>বিকাশ পার্সোনাল একাউন্ট নাম্বারঃ <strong id="bkash-num-text" style="font-size: 18px; color: #e2136e;">01720003870</strong></span>
+                            <button onclick="copyText('bkash-num-text', this)" class="pro-copy-btn">📋 কপি করুন</button>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 20px;">
+                            <img src="images/bkash-qr.jpeg" alt="bKash QR Code" style="max-width: 240px; width: 100%; border-radius: 12px; border: 1px solid #eee; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                        </div>
+                    </div>
+
+                    <div id="content-bank" style="display: none;">
+                        <h2 style="margin-top: 0; color: #1a252f;">The City Bank</h2>
+                        <div class="bank-info-list">
+                            <p><strong>Bank Name:</strong> The City Bank PLC</p>
+                            <p><strong>Account Name:</strong> MOHAMMAD SAIFUL GANI</p>
+                            <p><strong>Account Type:</strong> INSTA KIT SAVINGS ACCOUNT</p>
+                            <p>
+                                <strong>Account Number:</strong> <strong id="bank-acc-text" style="color: #008080; font-size: 16px;">2303376895001</strong>
+                                <button onclick="copyText('bank-acc-text', this)" class="pro-copy-btn" style="margin-left: 8px; padding: 3px 10px; font-size: 12px;">📋 কপি করুন</button>
+                            </p>
+                            <p><strong>Branch Name:</strong> MOUCHAK BRANCH</p>
+                            <p>
+                                <strong>Routing Number:</strong> <span id="bank-routing-text">225274361</span>
+                                <button onclick="copyText('bank-routing-text', this)" class="pro-copy-btn" style="margin-left: 8px; padding: 3px 10px; font-size: 12px;">📋 কপি</button>
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-</section>
-  <!-- ফুটার সেকশন -->
+    </section>
+
+    <!-- ফুটার সেকশন -->
     <footer>
         <p>&copy; 2026 কুরআনের পাখি। সর্বস্বত্ব সংরক্ষিত।</p>
     </footer>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function() {
-      navigator.serviceWorker.register('sw.js');
-    });
-  }
-</script>
 
-    <script src="js/main.js?v=5"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('sw.js');
+        });
+      }
+    </script>
+
+    <script src="js/main.js?v=6"></script>
     <script src="js/extra-tools.js"></script>
-
 </body>
 </html>
