@@ -21,7 +21,6 @@ function closeAllSections(exceptId) {
         'notes',
         'dictionary-section',
         'quran-section',
-        'dua-section',
         'qa-section',
         'about-section',
         'contact-section',
@@ -99,18 +98,6 @@ function toggleQuran() {
     } else {
         closeAllSections('quran-section');
         quranSection.style.display = 'block';
-    }
-}
-
-// দোআ ও যিকির বক্স খোলা এবং বন্ধ করার ফাংশন
-function toggleDua() {
-    var duaSection = document.getElementById('dua-section');
-    if (!duaSection) return;
-    if (duaSection.style.display === 'block') {
-        duaSection.style.display = 'none';
-    } else {
-        closeAllSections('dua-section');
-        duaSection.style.display = 'block';
     }
 }
 
@@ -218,7 +205,7 @@ async function searchArabicWord() {
         return;
     }
 
-           // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ (সব ধরনের ক্রিয়াপদ ও বহুবচন নিখুঁতভাবে চেনার লজিকসহ)
+    // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ (সব ধরনের ক্রিয়াপদ ও বহুবচন নিখুঁতভাবে চেনার লজিকসহ)
     resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>সঠিক অর্থ খোঁজা হচ্ছে...</span>";
 
     var hasTanweenOrAl = /[\u064B\u064C\u064D]/.test(rawWord) || rawWord.indexOf("\u0627\u0644") === 0;
@@ -310,48 +297,51 @@ async function searchArabicWord() {
     } else {
         resultDiv.innerHTML = "<span style='color:red; font-size:16px;'>অর্থ খুঁজে পাওয়া যায়নি, আবার চেষ্টা করুন।</span>";
     }
-
+}
 
 // Contact সেকশন খোলা এবং বন্ধ করার ফাংশন
 function toggleContact() {
-var contactSection = document.getElementById('contact-section');
-if (!contactSection) return;
-if (contactSection.style.display === 'block') {
-contactSection.style.display = 'none';
-} else {
-closeAllSections('contact-section');
-contactSection.style.display = 'block';
-contactSection.scrollIntoView({ behavior: 'smooth' });
+    var contactSection = document.getElementById('contact-section');
+    if (!contactSection) return;
+    if (contactSection.style.display === 'block') {
+        contactSection.style.display = 'none';
+    } else {
+        closeAllSections('contact-section');
+        contactSection.style.display = 'block';
+        contactSection.scrollIntoView({ behavior: 'smooth' });
+    }
 }
-}
+
 // ইমেইলে ক্লিক করলে ঠিকানা কপি করার ফাংশন
 function copyEmail(event) {
-var email = "quranerpakhi@protonmail.com";
-navigator.clipboard.writeText(email).then(function() {
-var btn = document.getElementById('email-copy-btn');
-var originalText = btn.innerText;
-btn.innerText = "✓ ইমেইল কপি হয়েছে!";
-btn.style.backgroundColor = "#27ae60";
-btn.style.color = "#ffffff";
-setTimeout(function() {
-btn.innerText = originalText;
-btn.style.backgroundColor = "";
-btn.style.color = "";
-}, 2500);
-});
+    var email = "quranerpakhi@protonmail.com";
+    navigator.clipboard.writeText(email).then(function() {
+        var btn = document.getElementById('email-copy-btn');
+        var originalText = btn.innerText;
+        btn.innerText = "✓ ইমেইল কপি হয়েছে!";
+        btn.style.backgroundColor = "#27ae60";
+        btn.style.color = "#ffffff";
+        setTimeout(function() {
+            btn.innerText = originalText;
+            btn.style.backgroundColor = "";
+            btn.style.color = "";
+        }, 2500);
+    });
 }
+
 // প্রশ্ন ও উত্তর সেকশন খোলা এবং গুগল শিট থেকে উত্তরসহ প্রশ্ন লোড করা
 function toggleQA() {
-var qaSection = document.getElementById('qa-section');
-if (!qaSection) return;
-if (qaSection.style.display === 'block') {
-qaSection.style.display = 'none';
-} else {
-closeAllSections('qa-section');
-qaSection.style.display = 'block';
-loadQAFromSheet();
+    var qaSection = document.getElementById('qa-section');
+    if (!qaSection) return;
+    if (qaSection.style.display === 'block') {
+        qaSection.style.display = 'none';
+    } else {
+        closeAllSections('qa-section');
+        qaSection.style.display = 'block';
+        loadQAFromSheet();
+    }
 }
-}
+
 async function loadQAFromSheet() {
     var container = document.getElementById('qa-list-container');
     
@@ -420,86 +410,92 @@ async function loadQAFromSheet() {
 
 // About Us সেকশন খোলা এবং বন্ধ করার ফাংশন
 function toggleAbout() {
-var aboutSection = document.getElementById('about-section');
-if (!aboutSection) return;
-if (aboutSection.style.display === 'block') {
-aboutSection.style.display = 'none';
-} else {
-closeAllSections('about-section');
-aboutSection.style.display = 'block';
-aboutSection.scrollIntoView({ behavior: 'smooth' });
+    var aboutSection = document.getElementById('about-section');
+    if (!aboutSection) return;
+    if (aboutSection.style.display === 'block') {
+        aboutSection.style.display = 'none';
+    } else {
+        closeAllSections('about-section');
+        aboutSection.style.display = 'block';
+        aboutSection.scrollIntoView({ behavior: 'smooth' });
+    }
 }
-}
+
 // Donate বাটনে ক্লিক করলে খুলবে, আবার ক্লিক করলে বন্ধ হবে
 function openDonateModal() {
-var modal = document.getElementById('donate-modal');
-if (!modal) return;
-if (modal.style.display === 'block') {
-modal.style.display = 'none';
-} else {
-closeAllSections('donate-modal');
-modal.style.display = 'block';
-modal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var modal = document.getElementById('donate-modal');
+    if (!modal) return;
+    if (modal.style.display === 'block') {
+        modal.style.display = 'none';
+    } else {
+        closeAllSections('donate-modal');
+        modal.style.display = 'block';
+        modal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 }
-}
+
 function closeDonateModal() {
-var modal = document.getElementById('donate-modal');
-if (modal) modal.style.display = 'none';
+    var modal = document.getElementById('donate-modal');
+    if (modal) modal.style.display = 'none';
 }
+
 // Payment Method ট্যাব পরিবর্তন করার ফাংশন
 function switchPaymentTab(method) {
-var bkashTab = document.getElementById('tab-bkash');
-var bankTab = document.getElementById('tab-bank');
-var bkashCheck = document.getElementById('check-bkash');
-var bankCheck = document.getElementById('check-bank');
-var bkashContent = document.getElementById('content-bkash');
-var bankContent = document.getElementById('content-bank');
-if (method === 'bkash') {
-bkashTab.classList.add('active');
-bankTab.classList.remove('active');
-bkashCheck.style.display = 'flex';
-bankCheck.style.display = 'none';
-bkashContent.style.display = 'block';
-bankContent.style.display = 'none';
-} else {
-bankTab.classList.add('active');
-bkashTab.classList.remove('active');
-bankCheck.style.display = 'flex';
-bkashCheck.style.display = 'none';
-bankContent.style.display = 'block';
-bkashContent.style.display = 'none';
+    var bkashTab = document.getElementById('tab-bkash');
+    var bankTab = document.getElementById('tab-bank');
+    var bkashCheck = document.getElementById('check-bkash');
+    var bankCheck = document.getElementById('check-bank');
+    var bkashContent = document.getElementById('content-bkash');
+    var bankContent = document.getElementById('content-bank');
+    if (method === 'bkash') {
+        bkashTab.classList.add('active');
+        bankTab.classList.remove('active');
+        bkashCheck.style.display = 'flex';
+        bankCheck.style.display = 'none';
+        bkashContent.style.display = 'block';
+        bankContent.style.display = 'none';
+    } else {
+        bankTab.classList.add('active');
+        bkashTab.classList.remove('active');
+        bankCheck.style.display = 'flex';
+        bkashCheck.style.display = 'none';
+        bankContent.style.display = 'block';
+        bkashContent.style.display = 'none';
+    }
 }
-}
+
 // নম্বর বা অ্যাকাউন্ট কপি করার ফাংশন
 function copyText(elementId, btnElement) {
-var textToCopy = document.getElementById(elementId).innerText.trim();
-navigator.clipboard.writeText(textToCopy).then(function() {
-var originalText = btnElement.innerText;
-btnElement.innerText = "✓ কপি হয়েছে";
-btnElement.style.backgroundColor = "#27ae60";
-btnElement.style.color = "#ffffff";
-setTimeout(function() {
-btnElement.innerText = originalText;
-btnElement.style.backgroundColor = "";
-btnElement.style.color = "";
-}, 2000);
-});
+    var textToCopy = document.getElementById(elementId).innerText.trim();
+    navigator.clipboard.writeText(textToCopy).then(function() {
+        var originalText = btnElement.innerText;
+        btnElement.innerText = "✓ কপি হয়েছে";
+        btnElement.style.backgroundColor = "#27ae60";
+        btnElement.style.color = "#ffffff";
+        setTimeout(function() {
+            btnElement.innerText = originalText;
+            btnElement.style.backgroundColor = "";
+            btnElement.style.color = "";
+        }, 2000);
+    });
 }
+
 // নামাজের সময়সূচি সেকশন খোলা ও বন্ধ করার ফাংশন
 function togglePrayerTimes() {
-var prayerSection = document.getElementById('prayer-section');
-if (!prayerSection) return;
-if (prayerSection.style.display === 'block') {
-prayerSection.style.display = 'none';
-} else {
-closeAllSections('prayer-section');
-prayerSection.style.display = 'block';
-var citySelect = document.getElementById('city-select');
-var selectedCity = citySelect ? citySelect.value : 'Dhaka';
-loadPrayerTimes(selectedCity);
-prayerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var prayerSection = document.getElementById('prayer-section');
+    if (!prayerSection) return;
+    if (prayerSection.style.display === 'block') {
+        prayerSection.style.display = 'none';
+    } else {
+        closeAllSections('prayer-section');
+        prayerSection.style.display = 'block';
+        var citySelect = document.getElementById('city-select');
+        var selectedCity = citySelect ? citySelect.value : 'Dhaka';
+        loadPrayerTimes(selectedCity);
+        prayerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 }
-}
+
 // ২৪ ঘণ্টার সময়কে ১২ ঘণ্টার (AM/PM) ফরম্যাটে রূপান্তর
 function formatTime12Hour(time24) {
     if (!time24) return "";
@@ -511,6 +507,7 @@ function formatTime12Hour(time24) {
     hours = hours % 12 || 12;
     return hours + ":" + minutes + " " + ampm;
 }
+
 // Aladhan API থেকে লাইভ নামাজ, সূর্যোদয়, সেহরি ও ইফতারের সময় আনা
 async function loadPrayerTimes(city) {
     var container = document.getElementById('prayer-cards-container');
@@ -567,6 +564,7 @@ async function loadPrayerTimes(city) {
         container.innerHTML = "<p style='text-align:center; color:red; grid-column: 1 / -1;'>এরর: " + error.message + "</p>";
     }
 }
+
 // স্টপওয়াচ ও টাইমার ভেরিয়েবলসমূহ
 var swMode = 'stopwatch';
 var swRunning = false;
@@ -724,5 +722,4 @@ function playAlarmBeep() {
     } catch (e) {
         alert("⏰ সময় শেষ হয়েছে!");
     }
-}
 }
