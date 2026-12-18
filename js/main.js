@@ -89,7 +89,8 @@ function toggleDictionary() {
     } else {
         closeAllSections('dictionary-section');
         dictSection.style.display = 'block';
-        document.getElementById('arabic-input').focus();
+        var input = document.getElementById('arabic-input');
+        if (input) input.focus();
     }
 }
 
@@ -112,8 +113,10 @@ function autoSearchArabic() {
     clearTimeout(typingTimer);
     var inputField = document.getElementById('arabic-input');
     var clearBtn = document.getElementById('clear-btn');
-    var word = inputField.value.trim();
     var resultDiv = document.getElementById('dict-result');
+    if (!inputField || !resultDiv) return;
+
+    var word = inputField.value.trim();
 
     if (clearBtn) {
         clearBtn.style.display = inputField.value.length > 0 ? "block" : "none";
@@ -128,7 +131,7 @@ function autoSearchArabic() {
 
     typingTimer = setTimeout(function() {
         searchArabicWord();
-    }, 500);
+    }, 450);
 }
 
 // ৫. ক্লিয়ার (X) বাটনে ক্লিক করলে বক্স ও ফলাফল মুছে ফেলার ফাংশন
@@ -137,19 +140,20 @@ function clearArabicInput() {
     var clearBtn = document.getElementById('clear-btn');
     var resultDiv = document.getElementById('dict-result');
 
-    inputField.value = "";
-    resultDiv.innerHTML = "";
+    if (inputField) inputField.value = "";
+    if (resultDiv) resultDiv.innerHTML = "";
     if (clearBtn) clearBtn.style.display = "none";
-    inputField.focus();
+    if (inputField) inputField.focus();
 }
 
-// আরবী হরকত/তাশকীল বাদ দিয়ে নরমালাইজ করার হেল্পার
+// আরবী হরকত/তাশকীল ও অদৃশ্য চিহ্ন বাদ দিয়ে নরমালাইজ করার হেল্পার
 function normalizeArabic(text) {
     return (text || "")
-        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
-        .replace(/[إأآا]/g, "ا")
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\uFEFF]/g, "")
+        .replace(/[إأآاٱ]/g, "ا")
         .replace(/ى/g, "ي")
         .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
         .trim();
 }
 
@@ -160,6 +164,17 @@ function splitMeanings(text) {
         .split(/[\/,|;]+/)
         .map(function(s) { return s.trim(); })
         .filter(Boolean);
+}
+
+// বাজে/ভুল API অনুবাদ (যেমন: Kita / কিতা) ফিল্টার করার হেল্পার
+function isBadTranslation(enText, bnText) {
+    var e = (enText || "").trim().toLowerCase();
+    var b = (bnText || "").trim();
+    if (!e && !b) return true;
+    var badEn = ["kita", "kitabun", "undefined", "null"];
+    var badBn = ["কিতা", "কিতাবুন", "undefined", "null"];
+    if (badEn.indexOf(e) !== -1 || badBn.indexOf(b) !== -1) return true;
+    return false;
 }
 
 // ৬. নিজস্ব বিশেষ শব্দের তালিকা (বচন ও একাধিক অর্থসহ)
@@ -222,10 +237,11 @@ var customDictionary = {
 };
 
 function findCustomEntry(rawWord) {
-    if (customDictionary.hasOwnProperty(rawWord)) {
-        return customDictionary[rawWord];
+    var trimmed = (rawWord || "").trim();
+    if (customDictionary.hasOwnProperty(trimmed)) {
+        return customDictionary[trimmed];
     }
-    var normTarget = normalizeArabic(rawWord);
+    var normTarget = normalizeArabic(trimmed);
     for (var key in customDictionary) {
         if (customDictionary.hasOwnProperty(key) && normalizeArabic(key) === normTarget) {
             return customDictionary[key];
@@ -248,7 +264,11 @@ function findBanglaCustomMatches(query) {
     return matches;
 }
 
-function renderCustomDictCard(entry, fallbackKey) {
+function escapeHtmlAttr(str) {
+    return (str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderCustomDictCard(entry) {
     var meanings = (entry.bnMeanings && entry.bnMeanings.length) ? entry.bnMeanings : [entry.bnPrimary];
     var meaningsHtml = meanings.length > 1
         ? '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
@@ -286,26 +306,40 @@ function renderCustomDictCard(entry, fallbackKey) {
     return html;
 }
 
-function selectDictWord(word) {
+// ইভেন্ট ডেলিগেশন দিয়ে সংশ্লিষ্ট শব্দের বাটনে ক্লিক হ্যান্ডল করা (কোট/স্পেস নিরাপদ)
+document.addEventListener("click", function(e) {
+    var btn = e.target.closest(".dict-chip-btn");
+    if (!btn) return;
+    var word = btn.getAttribute("data-word");
     var inputField = document.getElementById('arabic-input');
-    if (!inputField) return;
-    inputField.value = word;
-    autoSearchArabic();
-}
+    if (word && inputField) {
+        inputField.value = word;
+        autoSearchArabic();
+    }
+});
 
 // ৭. আরবী থেকে নির্ভুল বাংলা ও ইংরেজি অর্থ বের করার মূল ফাংশন
 async function searchArabicWord() {
-    var rawWord = document.getElementById('arabic-input').value.trim();
-    var resultDiv = document.getElementById('dict-result');
     var inputField = document.getElementById('arabic-input');
+    var resultDiv = document.getElementById('dict-result');
+    if (!inputField || !resultDiv) return;
+
+    var rawWord = inputField.value.trim();
     if (!rawWord) return;
 
     var scriptUrl = "https://script.google.com/macros/s/AKfycbwE8Sp-n0ouvw_IE3m9nnyd_wE0--NLZvZYOmuQ21X7wOtx8nKsJKwhqTXodQEunV0O/exec";
     var isBangla = /[\u0980-\u09FF]/.test(rawWord);
 
-    if (inputField) {
-        inputField.style.direction = isBangla ? "ltr" : "rtl";
-        inputField.style.textAlign = isBangla ? "left" : "right";
+    inputField.style.direction = isBangla ? "ltr" : "rtl";
+    inputField.style.textAlign = isBangla ? "left" : "right";
+
+    // আরবী হলে সবার আগে নিজস্ব কাস্টম ডিকশনারি চেক করবে (হরকত-সহনশীল)
+    if (!isBangla) {
+        var customEntry = findCustomEntry(rawWord);
+        if (customEntry) {
+            resultDiv.innerHTML = renderCustomDictCard(customEntry);
+            return;
+        }
     }
 
     async function getGoogleTranslation(sl, tl, text) {
@@ -337,7 +371,7 @@ async function searchArabicWord() {
             if (bnMatches.length) {
                 html += '<div style="margin-top:10px; font-size:14px; color:#2c3e50;">সংশ্লিষ্ট শব্দ (বচনসহ): ' +
                     bnMatches.map(function(m) {
-                        return '<button type="button" onclick="selectDictWord(\'' + m.key + '\')" style="margin:3px; padding:4px 10px; border-radius:16px; border:1px solid #008080; background:#f0f7f7; color:#006666; cursor:pointer; font-weight:600;">' +
+                        return '<button type="button" class="dict-chip-btn" data-word="' + escapeHtmlAttr(m.key) + '" style="margin:3px; padding:4px 10px; border-radius:16px; border:1px solid #008080; background:#f0f7f7; color:#006666; cursor:pointer; font-weight:600;">' +
                             m.key + ' — ' + m.entry.bnPrimary + '</button>';
                     }).join('') + '</div>';
             }
@@ -348,14 +382,7 @@ async function searchArabicWord() {
         return;
     }
 
-    // ২. নিজস্ব বিশেষ শব্দের তালিকা (হরকত-সহনশীল)
-    var customEntry = findCustomEntry(rawWord);
-    if (customEntry) {
-        resultDiv.innerHTML = renderCustomDictCard(customEntry, rawWord);
-        return;
-    }
-
-    // ৩. আরবী থেকে বাংলা ও ইংরেজি অর্থ (আগে সরাসরি অর্থ এনে বিশেষ্য/ক্রিয়া যাচাই)
+    // ২. আরবী থেকে বাংলা ও ইংরেজি অর্থ (API)
     resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>সঠিক অর্থ খোঁজা হচ্ছে...</span>";
 
     var directEn = await getGoogleTranslation("ar", "en", rawWord);
@@ -370,7 +397,6 @@ async function searchArabicWord() {
     var enFromAr = directEn;
     var bnFromAr = directBn;
 
-    // শুধু স্পষ্ট ক্রিয়ার লক্ষণ থাকলে প্রোনউন দিয়ে যাচাই করবে (যেমন كتب-কে verb ভাববে না)
     var looksLikeVerb = rawWord.indexOf(" ") === -1 && !hasTanweenOrAl && (
         (endsWithSukun && (isAmrAlif || firstChar === "\u062A")) ||
         firstChar === "\u0623" ||
@@ -391,6 +417,13 @@ async function searchArabicWord() {
         }
     } else if (hasTanweenOrAl) {
         posTag = "বিশেষ্য (Noun)";
+    }
+
+    if (isBadTranslation(enFromAr, bnFromAr)) {
+        resultDiv.innerHTML =
+            '<div style="color:#d35400; font-size:17px; font-weight:bold; margin-bottom:6px;">এই শব্দের নির্ভুল অর্থ API থেকে পাওয়া যায়নি</div>' +
+            '<div style="font-size:14px; color:#555;">অন্য রূপে চেষ্টা করুন অথবা পূর্ণ বচন ও ব্যাখ্যাসহ শব্দটি অভিধানের তালিকায় যুক্ত করুন।</div>';
+        return;
     }
 
     if (bnFromAr || enFromAr) {
@@ -415,7 +448,7 @@ async function searchArabicWord() {
         if (posTag) {
             arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
         }
-        arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">টিপস: পূর্ণ বচন (একবচন/দ্বিবচন/বহুবচন) ও উদাহরণ দেখতে শব্দটি <code>customDictionary</code>-তে যুক্ত করুন।</div>';
+        arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">বিস্তারিত বচন (একবচন/দ্বিবচন/বহুবচন) শীঘ্রই যুক্ত হচ্ছে।</div>';
         resultDiv.innerHTML = arHtml;
     } else {
         resultDiv.innerHTML = "<span style='color:red; font-size:16px;'>অর্থ খুঁজে পাওয়া যায়নি, আবার চেষ্টা করুন।</span>";
@@ -469,6 +502,7 @@ function toggleQA() {
 
 async function loadQAFromSheet() {
     var container = document.getElementById('qa-list-container');
+    if (!container) return;
     
     var sheetPath = "/spreadsheets/d/e/2PACX-1vQ39VRDr-0qn2eLHOBvr2iG1jLcsE--KIgXyWiQCptoB-6_n7uls1oYPrZkyVfbwVlrUzOb1u23tl2n/pub";
     var sheetUrl = new URL(sheetPath, "https://" + "docs." + "google." + "com");
