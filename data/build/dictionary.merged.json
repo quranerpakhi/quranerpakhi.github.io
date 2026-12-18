@@ -1,0 +1,455 @@
+{
+  "مِنْ": {
+    "id": "من",
+    "arVowel": "مِنْ",
+    "arPlain": "من",
+    "root": "حرف جر",
+    "posType": "other",
+    "posLabel": "অব্যয় (Preposition)",
+    "bnPrimary": "থেকে / হতে",
+    "bnMeanings": [
+      "থেকে",
+      "হতে",
+      "মধ্য থেকে"
+    ],
+    "en": "from / of",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "مِنَ اللَّهِ",
+      "bn": "আল্লাহর পক্ষ থেকে।"
+    }
+  },
+  "فِي": {
+    "id": "في",
+    "arVowel": "فِي",
+    "arPlain": "في",
+    "root": "حرف جر",
+    "posType": "other",
+    "posLabel": "অব্যয় (Preposition)",
+    "bnPrimary": "মধ্যে / ভেতরে",
+    "bnMeanings": [
+      "মধ্যে",
+      "ভেতরে",
+      "বিষয়ে"
+    ],
+    "en": "in / inside",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "فِي الْأَرْضِ",
+      "bn": "জমিনের মধ্যে।"
+    }
+  },
+  "عَلَى": {
+    "id": "على",
+    "arVowel": "عَلَى",
+    "arPlain": "علي",
+    "root": "حرف جر",
+    "posType": "other",
+    "posLabel": "অব্যয় (Preposition)",
+    "bnPrimary": "উপরে / ওপর",
+    "bnMeanings": [
+      "উপরে",
+      "ওপর",
+      "বিরুদ্ধে"
+    ],
+    "en": "on / upon",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "عَلَى كُلِّ شَيْءٍ",
+      "bn": "সবকিছুর ওপর।"
+    }
+  },
+  "إِلَى": {
+    "id": "الى",
+    "arVowel": "إِلَى",
+    "arPlain": "الي",
+    "root": "حرف جر",
+    "posType": "other",
+    "posLabel": "অব্যয় (Preposition)",
+    "bnPrimary": "দিকে / প্রতি",
+    "bnMeanings": [
+      "দিকে",
+      "প্রতি",
+      "পর্যন্ত"
+    ],
+    "en": "to / towards",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "إِلَى اللَّهِ",
+      "bn": "আল্লাহর দিকে।"
+    }
+  },
+  "عَنْ": {
+    "id": "عن",
+    "arVowel": "عَنْ",
+    "arPlain": "عن",
+    "root": "حرف جر",
+    "posType": "other",
+    "posLabel": "অব্যয় (Preposition)",
+    "bnPrimary": "সম্পর্কে / থেকে",
+    "bnMeanings": [
+      "সম্পর্কে",
+      "থেকে",
+      "দূরে"
+    ],
+    "en": "about / from",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "عَمَّ يَتَسَاءَلُونَ",
+      "bn": "তারা কী বিষয়ে জিজ্ঞাসাবাদ করছে?"
+    }
+  },
+  "مَا": {
+    "id": "ما",
+    "arVowel": "مَا",
+    "arPlain": "ما",
+    "root": "اسم / حرف",
+    "posType": "other",
+    "posLabel": "সর্বনাম / নকারসূচক অব্যয়",
+    "bnPrimary": "যা / কী",
+    "bnMeanings": [
+      "যা",
+      "কী",
+      "না"
+    ],
+    "en": "what / that which / not",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "مَا عِنْدَكُمْ",
+      "bn": "তোমাদের কাছে যা আছে।"
+    }
+  },
+  "لَا": {
+    "id": "لا",
+    "arVowel": "لَا",
+    "arPlain": "لا",
+    "root": "حرف نفي / نهي",
+    "posType": "other",
+    "posLabel": "নিষেধ / নকার অব্যয়",
+    "bnPrimary": "না / নয়",
+    "bnMeanings": [
+      "না",
+      "নয়",
+      "কোরো না"
+    ],
+    "en": "no / not / do not",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "لَا إِلَهَ إِلَّا اللَّهُ",
+      "bn": "আল্লাহ ছাড়া কোনো ইলাহ নেই।"
+    }
+  },
+  "الَّذِي": {
+    "id": "الذي",
+    "arVowel": "الَّذِي",
+    "arPlain": "الذي",
+    "root": "اسم موصول",
+    "posType": "other",
+    "posLabel": "সম্বন্ধসূচক সর্বনাম",
+    "bnPrimary": "যিনি / যে",
+    "bnMeanings": [
+      "যিনি",
+      "যে (পুংলিঙ্গ একবচন)"
+    ],
+    "en": "who / which (masculine singular)",
+    "uncountable": false,
+    "plural": {
+      "ar": "الَّذِينَ",
+      "bn": "যারা / যাদেরকে"
+    },
+    "example": {
+      "ar": "الَّذِي خَلَقَ",
+      "bn": "যিনি সৃষ্টি করেছেন।"
+    }
+  },
+  "الَّذِينَ": {
+    "id": "الذين",
+    "arVowel": "الَّذِينَ",
+    "arPlain": "الذين",
+    "root": "اسم موصول",
+    "posType": "other",
+    "posLabel": "সম্বন্ধসূচক সর্বনাম",
+    "bnPrimary": "যারা",
+    "bnMeanings": [
+      "যারা",
+      "যাদেরকে (বহুবচন)"
+    ],
+    "en": "those who (plural)",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "الَّذِينَ آمَنُوا",
+      "bn": "যারা ঈমান এনেছে।"
+    }
+  },
+  "إِنَّ": {
+    "id": "ان",
+    "arVowel": "إِنَّ",
+    "arPlain": "ان",
+    "root": "حرف توكيد",
+    "posType": "other",
+    "posLabel": "তায়কিদ অব্যয়",
+    "bnPrimary": "নিশ্চয় / অবশ্যই",
+    "bnMeanings": [
+      "নিশ্চয়",
+      "অবশ্যই",
+      "সত্যিই"
+    ],
+    "en": "indeed / verily",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "إِنَّ اللَّهَ غَفُورٌ",
+      "bn": "নিশ্চয় আল্লাহ ক্ষমাশীল।"
+    }
+  },
+  "كَانَ": {
+    "id": "كان",
+    "arVowel": "كَانَ",
+    "arPlain": "كان",
+    "root": "ك - و - ن",
+    "posType": "verb",
+    "posLabel": "ক্রিয়া (Verb)",
+    "bnPrimary": "ছিলেন / হয়েছিলেন",
+    "bnMeanings": [
+      "ছিলেন",
+      "হয়েছিলেন",
+      "আছেন"
+    ],
+    "en": "was / has been",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "إِنَّ اللَّهَ كَانَ عَلِيمًا",
+      "bn": "নিশ্চয় আল্লাহ সর্বজ্ঞ।"
+    }
+  },
+  "قَالَ": {
+    "id": "قال",
+    "arVowel": "قَالَ",
+    "arPlain": "قال",
+    "root": "ق - و - ل",
+    "posType": "verb",
+    "posLabel": "ক্রিয়া (অতীতকাল)",
+    "bnPrimary": "বললেন",
+    "bnMeanings": [
+      "বললেন",
+      "বলেছিলেন"
+    ],
+    "en": "he said",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "قَالَ رَبِّ اشْرَحْ لِي",
+      "bn": "তিনি বললেন, হে আমার রব, আমার বক্ষ প্রশস্ত করে দিন।"
+    }
+  },
+  "رَبٌّ": {
+    "id": "رب",
+    "arVowel": "رَبٌّ",
+    "arPlain": "رب",
+    "root": "ر - ب - ب",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Noun)",
+    "bnPrimary": "প্রতিপালক",
+    "bnMeanings": [
+      "প্রতিপালক",
+      "প্রভু",
+      "মালিক"
+    ],
+    "en": "Lord / Sustainer",
+    "uncountable": false,
+    "plural": {
+      "ar": "أَرْبَابٌ",
+      "bn": "প্রতিপালকগণ"
+    },
+    "example": {
+      "ar": "رَبِّ الْعَالَمِينَ",
+      "bn": "বিশ্বজগতের প্রতিপালক।"
+    }
+  },
+  "اللَّهُ": {
+    "id": "الله",
+    "arVowel": "اللَّهُ",
+    "arPlain": "الله",
+    "root": "أ - ل - ه",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Proper Noun)",
+    "bnPrimary": "আল্লাহ",
+    "bnMeanings": [
+      "আল্লাহ",
+      "একমাত্র সত্য ইলাহ"
+    ],
+    "en": "Allah / God",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "اللَّهُ أَكْبَرُ",
+      "bn": "আল্লাহ সর্বশ্রেষ্ঠ।"
+    }
+  },
+  "آمَنَ": {
+    "id": "امن",
+    "arVowel": "آمَنَ",
+    "arPlain": "امن",
+    "root": "أ - م - ن",
+    "posType": "verb",
+    "posLabel": "ক্রিয়া (Verb)",
+    "bnPrimary": "ঈমান আনল",
+    "bnMeanings": [
+      "ঈমান আনল",
+      "বিশ্বাস স্থাপন করল"
+    ],
+    "en": "he believed / had faith",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "مَنْ آمَنَ بِاللَّهِ",
+      "bn": "যে আল্লাহর প্রতি ঈমান এনেছে।"
+    }
+  },
+  "أَرْضٌ": {
+    "id": "ارض",
+    "arVowel": "أَرْضٌ",
+    "arPlain": "ارض",
+    "root": "أ - ر - ض",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Noun)",
+    "bnPrimary": "পৃথিবী / জমিন",
+    "bnMeanings": [
+      "পৃথিবী",
+      "জমিন",
+      "ভূমি"
+    ],
+    "en": "earth / land",
+    "uncountable": false,
+    "plural": {
+      "ar": "أَرَاضٍ",
+      "bn": "ভূখণ্ডসমূহ"
+    },
+    "example": {
+      "ar": "فِي الْأَرْضِ",
+      "bn": "জমিনে।"
+    }
+  },
+  "يَوْمٌ": {
+    "id": "يوم",
+    "arVowel": "يَوْمٌ",
+    "arPlain": "يوم",
+    "root": "ي - و - م",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Noun)",
+    "bnPrimary": "দিন",
+    "bnMeanings": [
+      "দিন",
+      "দিবস",
+      "কেয়ামতের দিন"
+    ],
+    "en": "day",
+    "uncountable": false,
+    "plural": {
+      "ar": "أَيَّامٌ",
+      "bn": "দিনসমূহ"
+    },
+    "example": {
+      "ar": "يَوْمَ الدِّينِ",
+      "bn": "কর্মদিবসে।"
+    }
+  },
+  "عِلْمٌ": {
+    "id": "علم",
+    "arVowel": "عِلْمٌ",
+    "arPlain": "علم",
+    "root": "ع - ل - م",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Noun)",
+    "bnPrimary": "জ্ঞান",
+    "bnMeanings": [
+      "জ্ঞান",
+      "অবগতি",
+      "বিদ্যা"
+    ],
+    "en": "knowledge",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "رَبِّ زِدْنِي عِلْمًا",
+      "bn": "হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।"
+    }
+  },
+  "عَمَلٌ": {
+    "id": "عمل",
+    "arVowel": "عَمَلٌ",
+    "arPlain": "عمل",
+    "root": "ع - م - ل",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Noun)",
+    "bnPrimary": "কাজ / আমল",
+    "bnMeanings": [
+      "কাজ",
+      "আমল",
+      "কর্ম"
+    ],
+    "en": "deed / work",
+    "uncountable": false,
+    "plural": {
+      "ar": "أَعْمَالٌ",
+      "bn": "আমলসমূহ"
+    },
+    "example": {
+      "ar": "عَمَلًا صَالِحًا",
+      "bn": "সৎকর্ম।"
+    }
+  },
+  "شَيْءٌ": {
+    "id": "شيء",
+    "arVowel": "شَيْءٌ",
+    "arPlain": "شيء",
+    "root": "ش - ي - أ",
+    "posType": "noun",
+    "posLabel": "বিশেষ্য (Noun)",
+    "bnPrimary": "বস্তু / কিছু",
+    "bnMeanings": [
+      "বস্তু",
+      "বিষয়",
+      "কিছু"
+    ],
+    "en": "thing",
+    "uncountable": false,
+    "plural": {
+      "ar": "أَشْيَاءُ",
+      "bn": "বস্তুসমূহ"
+    },
+    "example": {
+      "ar": "كُلَّ شَيْءٍ",
+      "bn": "সবকিছু।"
+    }
+  },
+  "اُكْتُبْ": {
+    "id": "اكتب",
+    "arVowel": "اُكْتُبْ",
+    "arPlain": "اكتب",
+    "root": "ك - ت - ب",
+    "posType": "verb",
+    "posLabel": "ক্রিয়া (আমর / একবচন / মুযাক্কার)",
+    "bnPrimary": "লিখুন / লেখো",
+    "bnMeanings": [
+      "লিখুন",
+      "লেখো (আমর / আদেশ)"
+    ],
+    "en": "write",
+    "uncountable": false,
+    "plural": null,
+    "example": {
+      "ar": "اُكْتُبْ بِسْمِ اللَّهِ",
+      "bn": "আল্লাহর নামে লিখুন।"
+    }
+  }
+}
