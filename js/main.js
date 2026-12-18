@@ -970,7 +970,52 @@ function formatTime12Hour(time24) {
     hours = hours % 12 || 12;
     return hours + ":" + minutes + " " + ampm;
 }
+function getBanglaCalendarDate(dateObj) {
+    var d = dateObj || new Date();
+    // Asia/Dhaka অনুযায়ী দিন, মাস, বছর নেওয়া
+    var parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Dhaka",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(d);
 
+    var y = 2026, m = 12, day = 18;
+    parts.forEach(function(p) {
+        if (p.type === "year") y = parseInt(p.value, 10);
+        if (p.type === "month") m = parseInt(p.value, 10);
+        if (p.type === "day") day = parseInt(p.value, 10);
+    });
+
+    // সংশোধিত বঙ্গাব্দ (বাংলাদেশ) হিসাব
+    var bnMonths = [
+        "বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন",
+        "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"
+    ];
+    var monthDays = [31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 30, 30];
+    var isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    if (isLeap) monthDays[10] = 31; // ফাল্গুন ৩১ দিন (লিপ ইয়ার)
+
+    var startYear = (m > 4 || (m === 4 && day >= 14)) ? y : y - 1;
+    var startDate = new Date(Date.UTC(startYear, 3, 14)); // ১৪ এপ্রিল
+    var currentDate = new Date(Date.UTC(y, m - 1, day));
+    var diffDays = Math.floor((currentDate - startDate) / 86400000);
+
+    var bnMonthIdx = 0;
+    while (bnMonthIdx < 11 && diffDays >= monthDays[bnMonthIdx]) {
+        diffDays -= monthDays[bnMonthIdx];
+        bnMonthIdx++;
+    }
+
+    var bnDay = diffDays + 1;
+    var bnYear = startYear - 593;
+
+    var toBnDigits = function(num) {
+        return String(num).replace(/\d/g, function(ch) { return "০১২৩৪৫৬৭৮৯"[ch]; });
+    };
+
+    return toBnDigits(bnDay) + " " + bnMonths[bnMonthIdx] + " " + toBnDigits(bnYear) + " বঙ্গাব্দ";
+}
 // Aladhan API থেকে লাইভ নামাজ, সূর্যোদয়, সেহরি ও ইফতারের সময় আনা
 async function loadPrayerTimes(city) {
     var container = document.getElementById('prayer-cards-container');
