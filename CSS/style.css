@@ -1620,3 +1620,31 @@ iframe[style*="z-index: 2147483645"] {
     background: #008080;
     color: #ffffff;
 }
+/* আরবী শব্দ, হরকত ও উদাহরণের বাক্যের জন্য অভিন্ন ফন্ট */
+.dict-arabic-text,
+.dict-result [dir="rtl"],
+.sarf-ar {
+    font-family: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', Tahoma, sans-serif;
+    direction: rtl;
+    unicode-bidi: isolate;
+}
+
+/* কুইজ স্টিকি বার যাতে স্টিকি হেডারের নিচে না চাপে */
+.quiz-sticky-bar {
+    top: 125px;
+}
+
+@media (max-width: 768px) {
+    .quiz-sticky-bar {
+        top: 110px;
+    }
+}
+
+/* অপশন বাটনগুলোর সমান উচ্চতা ও বক্স-সাইজিং */
+.opt-btn {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
