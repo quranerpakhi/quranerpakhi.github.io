@@ -276,6 +276,7 @@ var quizStudentName = "";
 var quizSelectedCategory = "";
 var quizIsSubmitted = false;
 var QUIZ_SECONDS_PER_QUESTION = 15;
+var lastQuizResult = null;
 
 function buildQuizCsvUrl(gid) {
     var path = "/spreadsheets/d/e/" + QUIZ_SHEET_ID + "/pub";
@@ -301,23 +302,7 @@ function toggleQuiz() {
 }
 
 function parseCsvRows(csvText) {
-    var lines = csvText.split(/\r?\n/);
-    var result = [];
-    lines.forEach(function(line) {
-        if (!line.trim()) return;
-        var cols = [];
-        var cur = "";
-        var inQ = false;
-        for (var i = 0; i < line.length; i++) {
-            var ch = line.charAt(i);
-            if (ch === '"') { inQ = !inQ; }
-            else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ""; }
-            else { cur += ch; }
-        }
-        cols.push(cur.trim());
-        result.push(cols);
-    });
-    return result;
+    return parseCsv(csvText);
 }
 
 async function initLiveQuizGate() {
@@ -335,8 +320,8 @@ async function initLiveQuizGate() {
         var questionLimit = 10;
 
         ctrlRows.forEach(function(r) {
-            var key = (r.at(0) || "").toLowerCase();
-            var val = (r.at(1) || "").trim();
+            var key = (r[0] || "").toLowerCase();
+            var val = (r[1] || "").trim();
             if (key === "status") quizStatus = val.toUpperCase();
             if (key === "questioncount") questionLimit = parseInt(val, 10) || 10;
         });
@@ -359,15 +344,15 @@ async function initLiveQuizGate() {
         var categories = [];
 
         qRows.forEach(function(r) {
-            var cat = r.at(0) || "সাধারণ";
-            var q = r.at(1) || "";
-            var optA = r.at(2) || "";
-            var optB = r.at(3) || "";
-            var optC = r.at(4) || "";
-            var optD = r.at(5) || "";
-            var ans = (r.at(6) || "").toUpperCase();
-            var exp = r.at(7) || "";
-            var isActive = (r.at(8) || "").trim().toUpperCase();
+            var cat = r[0] || "সাধারণ";
+            var q = r[1] || "";
+            var optA = r[2] || "";
+            var optB = r[3] || "";
+            var optC = r[4] || "";
+            var optD = r[5] || "";
+            var ans = (r[6] || "").trim().toUpperCase();
+            var exp = r[7] || "";
+            var isActive = (r[8] || "").trim().toUpperCase();
 
             if (q && optA && optB && ans && isActive === "YES") {
                 allQuizBank.push({ category: cat, question: q, options: { A: optA, B: optB, C: optC, D: optD }, answer: ans, explanation: exp });
@@ -386,7 +371,7 @@ async function initLiveQuizGate() {
         var totalTimeText = totalMinutes + ' মিনিট' + (totalRemSeconds ? ' ' + totalRemSeconds + ' সেকেন্ড' : '');
         var catOptionsHtml = '<option value="ALL">সকল বিষয় মিলিয়ে (Mix Quiz)</option>';
         categories.forEach(function(c) {
-            catOptionsHtml += '<option value="' + c + '">' + c + '</option>';
+             catOptionsHtml += '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
         });
 
         box.innerHTML = '<div class="quiz-setup-card">' +
@@ -432,20 +417,20 @@ function renderActiveQuizQuestions() {
     var box = document.getElementById('quiz-main-container');
     
     var html = '<div id="quiz-floating-timer" style="position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 720px; z-index: 9999; background: #2c3e50; color: #ffffff; padding: 12px 18px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,0.25); font-weight: bold;">' +
-        '<span style="font-size: 15px;">👤 ' + quizStudentName + ' (' + (quizSelectedCategory === "ALL" ? "সকল বিষয়" : quizSelectedCategory) + ')</span>' +
+        '<span style="font-size: 15px;">👤 ' + escapeHtml(quizStudentName) + ' (' + escapeHtml(quizSelectedCategory === "ALL" ? "সকল বিষয়" : quizSelectedCategory) + ')</span>' +
         '<span class="quiz-timer-badge" id="quiz-timer-display" style="background: #e74c3c; color: #ffffff; padding: 5px 14px; border-radius: 20px; font-size: 16px;">⏱️ 05:00</span>' +
     '</div>' +
     '<div style="height: 55px;"></div>';
 
     activeQuizQuestions.forEach(function(qObj, idx) {
         html += '<div class="quiz-q-card" id="q-card-' + idx + '" style="background:#ffffff; border:1px solid #e0e0e0; border-radius:10px; padding:18px; margin-bottom:16px; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,0.03);">' +
-            '<div class="quiz-q-title" style="font-size:18px; font-weight:bold; color:#2c3e50; margin-bottom:12px;">' + (idx + 1) + '. ' + qObj.question + '</div>' +
+            '<div class="quiz-q-title" style="font-size:18px; font-weight:bold; color:#2c3e50; margin-bottom:12px;">' + (idx + 1) + '. ' + escapeHtmlMultiline(qObj.question) + '</div>' +
             '<div class="quiz-opt-list" style="display:flex; flex-direction:column; gap:8px;">';
 
         ["A", "B", "C", "D"].forEach(function(optKey) {
             if (qObj.options[optKey]) {
                 html += '<button class="quiz-opt-btn" id="opt-' + idx + '-' + optKey + '" onclick="selectAndLockOption(' + idx + ', \'' + optKey + '\')">' +
-                    '<strong>' + optKey + '.</strong> ' + qObj.options[optKey] +
+                '<strong>' + optKey + '.</strong> ' + escapeHtml(qObj.options[optKey]) +
                 '</button>';
             }
         });
