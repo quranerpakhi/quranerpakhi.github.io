@@ -922,46 +922,24 @@ async function loadQAFromSheet() {
 
     try {
         var response = await fetch(sheetUrl.toString());
+        if (!response.ok) throw new Error("HTTP " + response.status);
         var csvText = await response.text();
 
-        function parseCSVLine(text) {
-            var result = [];
-            var current = "";
-            var inQuotes = false;
-
-            for (var i = 0; i < text.length; i++) {
-                var char = text.charAt(i);
-                if (char === '"') {
-                    inQuotes = !inQuotes;
-                } else if (char === ',' && !inQuotes) {
-                    result.push(current.trim());
-                    current = "";
-                } else {
-                    current += char;
-                }
-            }
-            result.push(current.trim());
-            return result;
-        }
-
-        var rows = csvText.split(/\r?\n/).slice(1);
+        var rows = parseCsv(csvText).slice(1);
         var htmlContent = "";
         var count = 0;
 
-        rows.reverse().forEach(function(row) {
-            if (!row.trim()) return;
-
-            var cols = parseCSVLine(row);
-            var studentName = cols.at(1) || "শিক্ষার্থী";
-            var question = cols.at(2) || "";
-            var answer = cols.at(3) || "";
+        rows.reverse().forEach(function(cols) {
+            var studentName = cols[1] || "শিক্ষার্থী";
+            var question = cols[2] || "";
+            var answer = cols[3] || "";
 
             if (question && answer) {
                 count++;
                 htmlContent += '<div class="qa-card">' +
-                    '<div class="qa-question">প্রশ্ন: ' + question + '</div>' +
-                    '<div class="qa-meta">প্রশ্নকারী: ' + studentName + '</div>' +
-                    '<div class="qa-answer"><strong>উত্তর:</strong> ' + answer + '</div>' +
+                    '<div class="qa-question">প্রশ্ন: ' + escapeHtmlMultiline(question) + '</div>' +
+                    '<div class="qa-meta">প্রশ্নকারী: ' + escapeHtml(studentName) + '</div>' +
+                    '<div class="qa-answer"><strong>উত্তর:</strong> ' + escapeHtmlMultiline(answer) + '</div>' +
                 '</div>';
             }
         });
@@ -969,7 +947,7 @@ async function loadQAFromSheet() {
         if (count > 0) {
             container.innerHTML = htmlContent;
         } else {
-            container.innerHTML = "<p style='text-align:center; color:#666;'>এখনো কোনো প্রশ্নোত্তর প্রকাশিত হয়নি। প্রথম প্রশ্নটি আপনি করুন!</p>";
+            container.innerHTML = "<p style='text-align:center; color:#666;'>এখনো কোনো প্রশ্নোত্তর প্রকাশিত হয়নি। প্রথম প্রশ্নটি আপনি করুন!</p>";
         }
     } catch (error) {
         container.innerHTML = "<p style='text-align:center; color:red;'>প্রশ্নোত্তর লোড করতে সমস্যা হচ্ছে।</p>";
