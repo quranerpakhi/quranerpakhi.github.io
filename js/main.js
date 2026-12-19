@@ -1,17 +1,19 @@
 // ১. ওয়েবসাইট লোড হওয়ার সাথে সাথে ডেটা ও লোকাল ডিকশনারি ইনডেক্স আনবে
 document.addEventListener("DOMContentLoaded", function() {
-    fetch('data/data.json')
+        fetch('data/data.json')
         .then(function(response) { return response.json(); })
         .then(function(data) {
             window.allData = data;
-            if (document.getElementById('whatsapp-btn')) {
-                document.getElementById('whatsapp-btn').href = data.live_classes.whatsapp_link;
-            }
-            if (document.getElementById('meet-btn')) {
-                document.getElementById('meet-btn').href = data.live_classes.google_meet_link;
-            }
+            var live = data.live_classes || {};
+            setupLiveLink('whatsapp-btn', live.whatsapp_link, "এখনো কোনো হোয়াটসঅ্যাপ গ্রুপের লিংক দেওয়া হয়নি।");
+            setupLiveLink('meet-btn', live.google_meet_link, "এখনো কোনো লাইভ ক্লাস নির্ধারিত নেই।");
         })
-        .catch(function(err) { console.log("JSON load error:", err); });
+        .catch(function(err) {
+            console.log("JSON load error:", err);
+            var failMsg = "লিংক লোড করা যায়নি, ইন্টারনেট সংযোগ চেক করুন।";
+            setupLiveLink('whatsapp-btn', "", failMsg);
+            setupLiveLink('meet-btn', "", failMsg);
+        });
 
     fetch('data/dictionary.json')
         .then(function(response) { return response.ok ? response.json() : {}; })
