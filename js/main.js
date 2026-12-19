@@ -1118,7 +1118,6 @@ async function loadPrayerTimes(city) {
         apiUrl.searchParams.set("city", city);
         apiUrl.searchParams.set("country", "Bangladesh");
         apiUrl.searchParams.set("method", "1");
-        apiUrl.searchParams.set("school", "1");
         var response = await fetch(apiUrl.toString());
 
         var result = await response.json();
