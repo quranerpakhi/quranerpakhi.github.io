@@ -533,8 +533,13 @@ function finishAndGradeQuiz(isTimeUp) {
 
     var percent = Math.round((score / total) * 100);
     var greetingTitle = percent >= 80 ? "মাশাআল্লাহ, অসাধারণ ফলাফল!" : (percent >= 50 ? "আলহামদুলিল্লাহ, ভালো চেষ্টা!" : "বারাকাল্লাহু ফীক, আরও অনুশীলন করুন!");
-    var safeName = quizStudentName.replace(/'/g, "");
-    var safeCat = quizSelectedCategory.replace(/'/g, "");
+        lastQuizResult = {
+        name: quizStudentName,
+        score: score,
+        total: total,
+        percent: percent,
+        category: quizSelectedCategory
+    };
 
     var box = document.getElementById('quiz-main-container');
     var html = "";
@@ -546,11 +551,11 @@ function finishAndGradeQuiz(isTimeUp) {
     html += '<div class="congrats-card" style="background: linear-gradient(135deg, #008080, #16a085); color: #ffffff; border-radius: 16px; padding: 28px 20px; text-align: center; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0, 128, 128, 0.25); border: 4px solid #f1c40f;">' +
         '<div style="font-size:15px; opacity:0.95; margin-bottom:6px;">🕌 কুরআনের পাখি — লাইভ কুইজ ফলাফল</div>' +
         '<h3 style="font-size:24px; margin:8px 0; color:#ffffff;">' + greetingTitle + '</h3>' +
-        '<p style="font-size:20px; margin:8px 0; color:#ffffff;"><strong>' + quizStudentName + '</strong>! আপনার স্কোর</p>' +
+        '<p style="font-size:20px; margin:8px 0; color:#ffffff;"><strong>' + escapeHtml(quizStudentName) + '</strong>! আপনার স্কোর</p>' +
         '<div class="congrats-score-circle" style="background:#ffffff; color:#008080; display:inline-block; padding:12px 28px; border-radius:30px; font-size:26px; font-weight:800; margin:12px 0; box-shadow:0 4px 10px rgba(0,0,0,0.15);">' + score + ' / ' + total + ' (' + percent + '%)</div>' +
-        '<div style="font-size:15px; margin-top:8px; color:#ffffff;">বিষয়: ' + (quizSelectedCategory === "ALL" ? "সকল বিষয়" : quizSelectedCategory) + '</div>' +
+        '<div style="font-size:15px; margin-top:8px; color:#ffffff;">বিষয়: ' + escapeHtml(quizSelectedCategory === "ALL" ? "সকল বিষয়" : quizSelectedCategory) + '</div>' +
         '<div style="margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">' +
-            '<button onclick="shareQuizOnWhatsApp(\'' + safeName + '\', ' + score + ', ' + total + ', ' + percent + ', \'' + safeCat + '\')" style="background:#25D366; color:#ffffff; border:2px solid #ffffff; padding:10px 20px; border-radius:25px; font-size:15px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">📤 ফলাফল শেয়ার করুন (WhatsApp)</button>' +
+            '<button onclick="shareLastQuizResult()" + safeName + '\', ' + score + ', ' + total + ', ' + percent + ', \'' + safeCat + '\')" style="background:#25D366; color:#ffffff; border:2px solid #ffffff; padding:10px 20px; border-radius:25px; font-size:15px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">📤 ফলাফল শেয়ার করুন (WhatsApp)</button>' +
             '<button onclick="openClassWhatsAppGroup()" style="background:#128C7E; color:#ffffff; border:2px solid #ffffff; padding:10px 18px; border-radius:25px; font-size:14px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">👥 ক্লাস গ্রুপে যান</button>' +
         '</div>' +
     '</div>';
@@ -560,7 +565,7 @@ function finishAndGradeQuiz(isTimeUp) {
     activeQuizQuestions.forEach(function(qObj, idx) {
         var userChoice = userQuizAnswers[idx] || "উত্তর দেওয়া হয়নি";
         html += '<div class="quiz-q-card" style="background:#ffffff; border:1px solid #e0e0e0; border-radius:10px; padding:18px; margin-bottom:16px; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,0.04);">' +
-            '<div class="quiz-q-title" style="font-size:18px; font-weight:bold; color:#2c3e50; margin-bottom:12px;">' + (idx + 1) + '. ' + qObj.question + '</div>' +
+            '<div class="quiz-q-title" style="font-size:18px; font-weight:bold; color:#2c3e50; margin-bottom:12px;">' + (idx + 1) + '. ' + escapeHtmlMultiline(qObj.question) + '</div>' +
             '<div class="quiz-opt-list" style="display:flex; flex-direction:column; gap:8px;">';
 
         ["A", "B", "C", "D"].forEach(function(optKey) {
@@ -580,14 +585,14 @@ function finishAndGradeQuiz(isTimeUp) {
                 }
 
                 html += '<button class="' + btnClass + '" style="' + extraStyle + '" disabled>' +
-                    '<strong>' + optKey + '.</strong> ' + qObj.options[optKey] + badgeText +
+                        '<strong>' + optKey + '.</strong> ' + escapeHtml(qObj.options[optKey]) + badgeText +
                 '</button>';
             }
         });
 
         html += '</div>';
         if (qObj.explanation) {
-            html += '<div class="quiz-explanation-box" style="margin-top:10px; padding:10px 14px; background:#fef9e7; border-left:4px solid #f1c40f; border-radius:6px; font-size:14px; color:#555555;">💡 <strong>ব্যাখ্যা:</strong> ' + qObj.explanation + '</div>';
+            html += '<div class="quiz-explanation-box" style="margin-top:10px; padding:10px 14px; background:#fef9e7; border-left:4px solid #f1c40f; border-radius:6px; font-size:14px; color:#555555;">💡  <strong>ব্যাখ্যা:</strong> ' + escapeHtmlMultiline(qObj.explanation) + '</div>';
         }
         html += '</div>';
     });
