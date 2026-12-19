@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quraner-pakhi-v9';
+const CACHE_NAME = 'quraner-pakhi-v10';
 
 const CORE_ASSETS = [
   './',
@@ -71,7 +71,7 @@ self.addEventListener('fetch', function(event) {
   // একই অরিজিনের স্ট্যাটিক ফাইল: Network First, Cache Fallback
   if (requestUrl.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
+        fetch(event.request, { cache: 'no-cache' })
         .then(function(networkResponse) {
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();
