@@ -423,7 +423,7 @@ function startLiveQuiz(questionLimit) {
     filtered.sort(function() { return 0.5 - Math.random(); });
     activeQuizQuestions = filtered.slice(0, questionLimit);
 
-    quizSecondsLeft = activeQuizQuestions.length * 30;
+    quizSecondsLeft = activeQuizQuestions.length * QUIZ_SECONDS_PER_QUESTION;
     renderActiveQuizQuestions();
     startQuizCountdown();
 }
