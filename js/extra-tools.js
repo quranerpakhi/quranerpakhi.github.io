@@ -159,7 +159,7 @@ function toggleQibla() {
 
 function toBanglaDigits(str) {
     var bn = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-    return str.toString().replace(/\d/g, function(d) { return bn.at(parseInt(d, 10)); });
+    return str.toString().replace(/\d/g, function(d) { return bn[parseInt(d, 10)]; });
 }
 
 function calculateQiblaFromCoords(lat, lon) {
@@ -480,6 +480,17 @@ function updateQuizTimerUI() {
     var mins = Math.floor(quizSecondsLeft / 60);
     var secs = quizSecondsLeft % 60;
     el.innerText = "⏱️ " + (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs);
+}
+
+function shareLastQuizResult() {
+    if (!lastQuizResult) return;
+    shareQuizOnWhatsApp(
+        lastQuizResult.name,
+        lastQuizResult.score,
+        lastQuizResult.total,
+        lastQuizResult.percent,
+        lastQuizResult.category
+    );
 }
 
 function shareQuizOnWhatsApp(studentName, score, total, percent, category) {
