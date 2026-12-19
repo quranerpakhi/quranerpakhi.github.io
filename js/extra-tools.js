@@ -1118,6 +1118,12 @@ document.addEventListener("visibilitychange", function() {
 // ৬. স্মার্ট কাস্টম "অ্যাপ ইনস্টল করুন" ব্যানার
 var deferredInstallPrompt = null;
 
+// ব্যানার লুকায় এবং ফুটারের নিচের বাড়তি জায়গাও সরায়
+function hideInstallBanner(banner) {
+    if (banner) banner.style.display = 'none';
+    document.body.style.paddingBottom = '';
+}
+
 function isAppAlreadyInstalled() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
@@ -1161,10 +1167,12 @@ function createCustomInstallBanner() {
             '<button id="kp-install-close-btn" title="বন্ধ করুন" style="background:rgba(0,0,0,0.2); color:#ffffff; border:none; width:26px; height:26px; border-radius:50%; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center;">×</button>' +
         '</div>';
 
-    document.body.appendChild(banner);
+        document.body.appendChild(banner);
+    // ব্যানারের উচ্চতার সমান জায়গা নিচে রাখি, যাতে ফুটার ঢাকা না পড়ে
+    document.body.style.paddingBottom = (banner.offsetHeight + 32) + 'px';
 
-    document.getElementById('kp-install-close-btn').onclick = function() {
-        banner.style.display = 'none';
+       document.getElementById('kp-install-close-btn').onclick = function() {
+        hideInstallBanner(banner);
     };
 
     document.getElementById('kp-install-now-btn').onclick = async function() {
@@ -1172,7 +1180,7 @@ function createCustomInstallBanner() {
             deferredInstallPrompt.prompt();
             var choice = await deferredInstallPrompt.userChoice;
             if (choice.outcome === 'accepted') {
-                banner.style.display = 'none';
+            hideInstallBanner(banner);
             }
             deferredInstallPrompt = null;
         } else {
@@ -1199,7 +1207,6 @@ window.addEventListener('load', function() {
 });
 
 window.addEventListener('appinstalled', function() {
-    var b = document.getElementById('kp-install-banner');
-    if (b) b.style.display = 'none';
+    hideInstallBanner(document.getElementById('kp-install-banner'));
     deferredInstallPrompt = null;
 });
