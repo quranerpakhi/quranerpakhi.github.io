@@ -1,3 +1,58 @@
+// HTML-এর বিশেষ চিহ্ন নিরাপদ করে (নিরাপত্তার জন্য)
+function escapeHtml(value) {
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+// escape করে এবং নতুন লাইনকে <br> বানায়
+function escapeHtmlMultiline(value) {
+    return escapeHtml(value).replace(/\r?\n/g, "<br>");
+}
+
+// সঠিক CSV পার্সার: ঘরের ভেতরে কমা, নতুন লাইন ও "" সব সামলায়
+function parseCsv(text) {
+    var rows = [];
+    var row = [];
+    var cell = "";
+    var inQuotes = false;
+    text = String(text || "").replace(/^\uFEFF/, "");
+
+    function endRow() {
+        row.push(cell.trim());
+        cell = "";
+        var hasData = row.some(function(c) { return c !== ""; });
+        if (hasData) rows.push(row);
+        row = [];
+    }
+
+    for (var i = 0; i < text.length; i++) {
+        var ch = text.charAt(i);
+        if (inQuotes) {
+            if (ch === '"') {
+                if (text.charAt(i + 1) === '"') { cell += '"'; i++; }
+                else { inQuotes = false; }
+            } else {
+                cell += ch;
+            }
+        } else if (ch === '"') {
+            inQuotes = true;
+        } else if (ch === ',') {
+            row.push(cell.trim());
+            cell = "";
+        } else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text.charAt(i + 1) === '\n') i++;
+            endRow();
+        } else {
+            cell += ch;
+        }
+    }
+    if (cell !== "" || row.length) endRow();
+    return rows;
+}
 // হালকা বার্তা (toast) দেখানোর ফাংশন
 function showToast(message) {
     var old = document.getElementById('kp-toast');
