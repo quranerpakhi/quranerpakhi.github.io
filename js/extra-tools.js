@@ -275,6 +275,7 @@ var quizSecondsLeft = 0;
 var quizStudentName = "";
 var quizSelectedCategory = "";
 var quizIsSubmitted = false;
+var QUIZ_SECONDS_PER_QUESTION = 15;
 
 function buildQuizCsvUrl(gid) {
     var path = "/spreadsheets/d/e/" + QUIZ_SHEET_ID + "/pub";
@@ -379,7 +380,10 @@ async function initLiveQuizGate() {
             return;
         }
 
-        var totalMinutes = Math.ceil((questionLimit * 15) / 60);
+        var totalSecondsAll = questionLimit * QUIZ_SECONDS_PER_QUESTION;
+        var totalMinutes = Math.floor(totalSecondsAll / 60);
+        var totalRemSeconds = totalSecondsAll % 60;
+        var totalTimeText = totalMinutes + ' মিনিট' + (totalRemSeconds ? ' ' + totalRemSeconds + ' সেকেন্ড' : '');
         var catOptionsHtml = '<option value="ALL">সকল বিষয় মিলিয়ে (Mix Quiz)</option>';
         categories.forEach(function(c) {
             catOptionsHtml += '<option value="' + c + '">' + c + '</option>';
@@ -388,7 +392,7 @@ async function initLiveQuizGate() {
         box.innerHTML = '<div class="quiz-setup-card">' +
             '<span style="background:#d4efdf; color:#1e8449; padding:5px 14px; border-radius:20px; font-weight:bold; font-size:14px;">🟢 লাইভ কুইজ এখন চলছে!</span>' +
             '<h3 style="margin-top:12px; color:#2c3e50;">পরীক্ষার নিয়মাবলি</h3>' +
-            '<p style="color:#555; font-size:15px;">মোট প্রশ্ন: <strong>' + questionLimit + 'টি</strong> | মোট সময়: <strong>' + totalMinutes + ' মিনিট</strong> (প্রতি প্রশ্নে ১৫ সেকেন্ড)<br>⚠️ একবার উত্তর সিলেক্ট করলে প্রশ্নটি লক হয়ে যাবে এবং পরিবর্তন করা যাবে না।</p>' +
+                        '<p style="color:#555; font-size:15px;">মোট প্রশ্ন: <strong>' + questionLimit + 'টি</strong> | মোট সময়: <strong>' + totalTimeText + '</strong> (প্রতি প্রশ্নে ' + QUIZ_SECONDS_PER_QUESTION + ' সেকেন্ড)<br>⚠️ একবার উত্তর সিলেক্ট করলে প্রশ্নটি লক হয়ে যাবে এবং পরিবর্তন করা যাবে না।</p>' +
             '<div class="quiz-input-group">' +
                 '<input type="text" id="quiz-student-name" placeholder="আপনার পূর্ণ নাম লিখুন (যেমন: রাশেদ)">' +
                 '<select id="quiz-category-select">' + catOptionsHtml + '</select>' +
