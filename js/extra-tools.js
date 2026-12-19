@@ -821,7 +821,7 @@ function generateValidSudokuBoard() {
         var nextC = (c === 8) ? 0 : c + 1;
         var nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(function() { return 0.5 - Math.random(); });
         for (var i = 0; i < 9; i++) {
-            var n = nums.at(i);
+            var n = nums[i];
             if (isSafe(r, c, n)) {
                 grid[r][c] = n;
                 if (solve(nextR, nextC)) return true;
