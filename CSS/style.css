@@ -1648,3 +1648,6 @@ iframe[style*="z-index: 2147483645"] {
     justify-content: center;
     text-align: center;
 }
+.opt-btn.link-unavailable {
+    opacity: 0.6;
+}
