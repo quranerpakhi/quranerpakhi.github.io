@@ -566,7 +566,7 @@ function finishAndGradeQuiz(isTimeUp) {
         '<div class="congrats-score-circle" style="background:#ffffff; color:#008080; display:inline-block; padding:12px 28px; border-radius:30px; font-size:26px; font-weight:800; margin:12px 0; box-shadow:0 4px 10px rgba(0,0,0,0.15);">' + score + ' / ' + total + ' (' + percent + '%)</div>' +
         '<div style="font-size:15px; margin-top:8px; color:#ffffff;">বিষয়: ' + escapeHtml(quizSelectedCategory === "ALL" ? "সকল বিষয়" : quizSelectedCategory) + '</div>' +
         '<div style="margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">' +
-            '<button onclick="shareLastQuizResult()" + safeName + '\', ' + score + ', ' + total + ', ' + percent + ', \'' + safeCat + '\')" style="background:#25D366; color:#ffffff; border:2px solid #ffffff; padding:10px 20px; border-radius:25px; font-size:15px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">📤 ফলাফল শেয়ার করুন (WhatsApp)</button>' +
+            '<button onclick="shareLastQuizResult()" style="background:#25D366; color:#ffffff; border:2px solid #ffffff; padding:10px 20px; border-radius:25px; font-size:15px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">📤 ফলাফল শেয়ার করুন (WhatsApp)</button>' +
             '<button onclick="openClassWhatsAppGroup()" style="background:#128C7E; color:#ffffff; border:2px solid #ffffff; padding:10px 18px; border-radius:25px; font-size:14px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">👥 ক্লাস গ্রুপে যান</button>' +
         '</div>' +
     '</div>';
