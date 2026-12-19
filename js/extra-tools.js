@@ -636,7 +636,7 @@ var SUDOKU_STORAGE_KEY = "quraner_pakhi_sudoku_save_v1";
 
 function formatSdkDigit(n) {
     if (!n || n === 0) return "";
-    return sdkUseArabic ? ARABIC_DIGITS.at(n) : n.toString();
+    return sdkUseArabic ? ARABIC_DIGITS[n] : n.toString();
 }
 
 function saveSudokuState() {
