@@ -1,3 +1,56 @@
+// হালকা বার্তা (toast) দেখানোর ফাংশন
+function showToast(message) {
+    var old = document.getElementById('kp-toast');
+    if (old) old.remove();
+
+    var toast = document.createElement('div');
+    toast.id = 'kp-toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    toast.style.cssText = [
+        'position: fixed',
+        'bottom: 90px',
+        'left: 50%',
+        'transform: translateX(-50%)',
+        'max-width: 90%',
+        'background: #2c3e50',
+        'color: #ffffff',
+        'padding: 12px 20px',
+        'border-radius: 10px',
+        'font-size: 15px',
+        'text-align: center',
+        'box-shadow: 0 6px 20px rgba(0,0,0,0.25)',
+        'z-index: 100000'
+    ].join(';');
+
+    document.body.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 3500);
+}
+
+// লিংক থাকলে বাটন চালু করে, না থাকলে ক্লিকে বার্তা দেখায়
+function setupLiveLink(buttonId, url, emptyMessage) {
+    var btn = document.getElementById(buttonId);
+    if (!btn) return;
+
+    var cleanUrl = (url || "").trim();
+    var isValid = /^https?:\/\//i.test(cleanUrl);
+
+    if (isValid) {
+        btn.href = cleanUrl;
+        btn.target = "_blank";
+        btn.rel = "noopener";
+        btn.classList.remove("link-unavailable");
+        btn.onclick = null;
+    } else {
+        btn.href = "#";
+        btn.removeAttribute("target");
+        btn.classList.add("link-unavailable");
+        btn.onclick = function(e) {
+            e.preventDefault();
+            showToast(emptyMessage);
+        };
+    }
+}
 // ১. ওয়েবসাইট লোড হওয়ার সাথে সাথে ডেটা ও লোকাল ডিকশনারি ইনডেক্স আনবে
 document.addEventListener("DOMContentLoaded", function() {
         fetch('data/data.json')
