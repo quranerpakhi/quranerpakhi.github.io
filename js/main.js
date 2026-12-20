@@ -1332,3 +1332,88 @@ function playAlarmBeep() {
         alert("⏰ সময় শেষ হয়েছে!");
     }
 }
+// ===== অ্যান্ড্রয়েড/ব্রাউজারের Back বাটনে খোলা সেকশন বন্ধ করা =====
+var KP_SECTION_IDS = [
+    'donate-modal', 'notes', 'dictionary-section', 'quran-section', 'qa-section',
+    'about-section', 'contact-section', 'prayer-section', 'stopwatch-section',
+    'sarf-section', 'qibla-section', 'quiz-section', 'sudoku-section'
+];
+var kpPrevOpenId = null;
+
+function kpGetOpenSectionId() {
+    for (var i = 0; i < KP_SECTION_IDS.length; i++) {
+        var el = document.getElementById(KP_SECTION_IDS[i]);
+        if (el && el.style.display === 'block') return KP_SECTION_IDS[i];
+    }
+    return null;
+}
+
+function kpQuizInProgress() {
+    return typeof quizIsSubmitted !== 'undefined' && !quizIsSubmitted &&
+        typeof activeQuizQuestions !== 'undefined' && activeQuizQuestions.length > 0 &&
+        typeof quizSecondsLeft !== 'undefined' && quizSecondsLeft > 0;
+}
+
+// সেকশন খোলা/বন্ধ হলে ব্রাউজারের history-র সাথে মিলিয়ে নেয়
+function kpSyncSectionHistory() {
+    var openId = kpGetOpenSectionId();
+    var inSection = !!(history.state && history.state.kpSection);
+
+    if (openId && !inSection) {
+        history.pushState({ kpSection: true }, "");
+    } else if (!openId && inSection) {
+        history.back();
+    }
+
+    if (openId && openId !== kpPrevOpenId) {
+        var el = document.getElementById(openId);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    kpPrevOpenId = openId;
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    // পেজ রিলোডের পর পুরনো history চিহ্ন থাকলে মুছে ফেলি
+    if (history.state && history.state.kpSection && !kpGetOpenSectionId()) {
+        history.replaceState(null, "");
+    }
+
+    // মেনু ও হোম বাটনের #লিংক URL বদলাবে না, এতে history এলোমেলো হয় না
+    document.addEventListener("click", function(e) {
+        var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (a && (a.classList.contains('opt-btn') || a.classList.contains('nav-link'))) {
+            e.preventDefault();
+        }
+    });
+
+    if (typeof MutationObserver !== "undefined") {
+        var observer = new MutationObserver(kpSyncSectionHistory);
+        KP_SECTION_IDS.forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) observer.observe(el, { attributes: true, attributeFilter: ['style'] });
+        });
+    }
+});
+
+// Back চাপলে খোলা সেকশন বন্ধ হবে
+window.addEventListener("popstate", function() {
+    var openId = kpGetOpenSectionId();
+    if (!openId) return;
+
+    if (openId === 'quiz-section' && kpQuizInProgress()) {
+        var leave = confirm("কুইজ চলছে। এখন বের হলে আপনার উত্তর হারিয়ে যাবে। বের হতে চান?");
+        if (!leave) {
+            history.pushState({ kpSection: true }, "");
+            return;
+        }
+        if (typeof quizTimerInterval !== 'undefined') clearInterval(quizTimerInterval);
+        quizIsSubmitted = true;
+    }
+
+    if (openId === 'sudoku-section' && typeof saveSudokuState === 'function') {
+        saveSudokuState();
+    }
+
+    closeAllSections();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
