@@ -1186,7 +1186,7 @@ iframe[style*="z-index: 2147483645"] {
     height: 100%;
     border-radius: 50%;
     position: relative;
-    transition: transform 0.15s ease-out;
+    transition: transform 0.08s linear;
 }
 
 .dir-mark {
