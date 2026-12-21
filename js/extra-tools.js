@@ -350,7 +350,7 @@ function handleOrientation(event) {
 
     // স্ক্রিন ঘুরানো থাকলে সংশোধন
     if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") {
-                heading = (heading + screen.orientation.angle) % 360;
+    heading = (heading + screen.orientation.angle) % 360;
     }
 
     if (location.search.indexOf('qdebug') !== -1) showQiblaDebug(event, heading);
