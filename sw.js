@@ -7,7 +7,9 @@ const CORE_ASSETS = [
   './js/main.js',
   './js/extra-tools.js',
   './data/data.json',
-  './icon-512.png'
+  './icon-512.png',
+  './icon-192.png'
+];
 ];
 
 self.addEventListener('install', function(event) {
