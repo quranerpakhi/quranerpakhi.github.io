@@ -295,7 +295,31 @@ function compassHeadingFromEuler(alpha, beta, gamma) {
     }
     return heading * 180 / Math.PI;
 }
-
+// শুধু পরীক্ষার জন্য: সাইটের লিংকের শেষে ?qdebug=1 দিলে সেন্সরের আসল মান দেখায়
+function showQiblaDebug(event, heading) {
+    var box = document.getElementById('qibla-debug-box');
+    if (!box) {
+        box = document.createElement('pre');
+        box.id = 'qibla-debug-box';
+        box.style.cssText = 'font-size:12px; background:#111; color:#0f0; padding:8px; border-radius:8px; text-align:left; white-space:pre-wrap; margin-top:12px; width:100%;';
+        var wrapper = document.querySelector('#qibla-section .qibla-wrapper');
+        if (wrapper) wrapper.appendChild(box);
+    }
+    function f(v) { return (typeof v === 'number') ? v.toFixed(1) : String(v); }
+    var tilted = (event.alpha !== null && event.beta !== null && event.gamma !== null)
+        ? compassHeadingFromEuler(event.alpha, event.beta, event.gamma) : null;
+    box.textContent =
+        'event: ' + event.type + '\n' +
+        'absolute: ' + event.absolute + '\n' +
+        'alpha: ' + f(event.alpha) + '\n' +
+        'beta: ' + f(event.beta) + '\n' +
+        'gamma: ' + f(event.gamma) + '\n' +
+        'webkitHeading: ' + f(event.webkitCompassHeading) + '\n' +
+        'screen angle: ' + ((window.screen && screen.orientation && screen.orientation.angle) || 0) + '\n' +
+        'heading (360-alpha): ' + f(heading) + '\n' +
+        'heading (tilt formula): ' + f(tilted) + '\n' +
+        'qibla bearing: ' + f(qiblaBearing);
+}
 function handleOrientation(event) {
     // সেকশন বন্ধ থাকলে সেন্সর শোনা বন্ধ করে দিই (ব্যাটারি বাঁচাতে)
     var sec = document.getElementById('qibla-section');
