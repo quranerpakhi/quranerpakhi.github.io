@@ -147,6 +147,7 @@ var qiblaListening = false;
 var qiblaGotAbsolute = false;
 var qiblaSmoothHeading = null;
 var qiblaSensorTimer = null;
+var qiblaDialAngle = 0;
 
 function toggleQibla() {
     var sec = document.getElementById('qibla-section');
@@ -304,8 +305,8 @@ function handleOrientation(event) {
     }
 
     // অ্যান্ড্রয়েডে absolute ইভেন্ট এলে সাধারণ ইভেন্ট বাদ (সেটা উত্তরের সাপেক্ষে নয়)
-    if (event.type === "deviceorientationabsolute") {
-        qiblaGotAbsolute = true;
+        if (event.type === "deviceorientationabsolute") {
+        if (event.alpha !== null && event.alpha !== undefined) qiblaGotAbsolute = true;
     } else if (qiblaGotAbsolute) {
         return;
     }
@@ -336,9 +337,11 @@ function handleOrientation(event) {
     // কাঁপুনি কমাতে মসৃণ করা (৩৬০°/০° সীমা ঠিক রেখে)
     if (qiblaSmoothHeading === null) {
         qiblaSmoothHeading = heading;
+        qiblaDialAngle = heading;
     } else {
         var delta = ((heading - qiblaSmoothHeading + 540) % 360) - 180;
         qiblaSmoothHeading = (qiblaSmoothHeading + delta * 0.25 + 360) % 360;
+        qiblaDialAngle += delta * 0.25; // ধারাবাহিক কোণ, ৩৬০ থেকে ০-তে লাফ দেয় না
     }
     heading = qiblaSmoothHeading;
 
@@ -347,7 +350,7 @@ function handleOrientation(event) {
     var badge = document.getElementById('qibla-match-badge');
 
     if (dial) {
-        dial.style.transform = "rotate(" + (-heading) + "deg)";
+        dial.style.transform = "rotate(" + (-qiblaDialAngle) + "deg)";
     }
 
     var diff = Math.abs(((heading - qiblaBearing + 540) % 360) - 180);
