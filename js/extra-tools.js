@@ -319,12 +319,7 @@ function handleOrientation(event) {
         if (event.type !== "deviceorientationabsolute" && !event.absolute) {
             return;
         }
-        heading = (360 - event.alpha) % 360;
-        // ফোন খাড়া করে ধরা থাকলে কাত হওয়ার সংশোধনসহ হিসাব
-        if (event.beta !== null && event.gamma !== null && Math.abs(event.beta) > 50 && Math.abs(event.beta) < 130) {
-            var tilted = compassHeadingFromEuler(event.alpha, event.beta, event.gamma);
-            if (!isNaN(tilted)) heading = tilted;
-        }
+                heading = (360 - event.alpha) % 360;
     }
 
     if (heading === null || isNaN(heading)) return;
