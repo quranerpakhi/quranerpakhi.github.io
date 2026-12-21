@@ -143,12 +143,17 @@ function renderSarfTabs(activeTab) {
 // ২. মডার্ন মিনিমালিস্ট কিবলা কম্পাস (Qibla Compass)
 var qiblaBearing = 277.5;
 var qiblaVibrated = false;
+var qiblaListening = false;
+var qiblaGotAbsolute = false;
+var qiblaSmoothHeading = null;
+var qiblaSensorTimer = null;
 
 function toggleQibla() {
     var sec = document.getElementById('qibla-section');
     if (!sec) return;
     if (sec.style.display === 'block') {
         sec.style.display = 'none';
+        stopCompassListener();
     } else {
         closeOtherBoxes('qibla-section');
         sec.style.display = 'block';
@@ -160,6 +165,12 @@ function toggleQibla() {
 function toBanglaDigits(str) {
     var bn = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
     return str.toString().replace(/\d/g, function(d) { return bn[parseInt(d, 10)]; });
+}
+
+// কোণ থেকে দিকের নাম (৮ দিক)
+function bearingToBanglaDirection(bearing) {
+    var names = ["উত্তর", "উত্তর-পূর্ব", "পূর্ব", "দক্ষিণ-পূর্ব", "দক্ষিণ", "দক্ষিণ-পশ্চিম", "পশ্চিম", "উত্তর-পশ্চিম"];
+    return names[Math.round(bearing / 45) % 8];
 }
 
 function calculateQiblaFromCoords(lat, lon) {
@@ -188,52 +199,148 @@ function calculateQiblaFromCoords(lat, lon) {
 
     var angleEl = document.getElementById('qibla-angle-text');
     var distEl = document.getElementById('qibla-distance-text');
-    if (angleEl) angleEl.innerText = toBanglaDigits(qiblaBearing.toFixed(1)) + "° (পশ্চিম)";
+    if (angleEl) angleEl.innerText = toBanglaDigits(qiblaBearing.toFixed(1)) + "° (" + bearingToBanglaDirection(qiblaBearing) + ")";
     if (distEl) distEl.innerText = toBanglaDigits(distanceKm.toLocaleString()) + " কি.মি.";
+}
+
+function setQiblaStatus(text) {
+    var status = document.getElementById('qibla-location-status');
+    if (status) status.innerText = text;
 }
 
 function initQiblaCompass() {
     calculateQiblaFromCoords(23.8103, 90.4125);
 
     if (navigator.geolocation) {
+        setQiblaStatus("📍 আপনার লোকেশন খোঁজা হচ্ছে...");
         navigator.geolocation.getCurrentPosition(function(pos) {
             calculateQiblaFromCoords(pos.coords.latitude, pos.coords.longitude);
-            var status = document.getElementById('qibla-location-status');
-            if (status) status.innerText = "✓ আপনার বর্তমান জিপিএস লোকেশন অনুযায়ী দিক নির্ধারিত হয়েছে";
+            setQiblaStatus("✓ আপনার বর্তমান জিপিএস লোকেশন অনুযায়ী দিক নির্ধারিত হয়েছে");
         }, function() {
-            var status = document.getElementById('qibla-location-status');
-            if (status) status.innerText = "📍 ডিফল্ট লোকেশন (ঢাকা) অনুযায়ী দিক দেখানো হচ্ছে";
-        });
+            setQiblaStatus("📍 ডিফল্ট লোকেশন (ঢাকা) অনুযায়ী দিক দেখানো হচ্ছে");
+        }, { timeout: 10000, maximumAge: 600000 });
+    } else {
+        setQiblaStatus("📍 ডিফল্ট লোকেশন (ঢাকা) অনুযায়ী দিক দেখানো হচ্ছে");
     }
 
     startCompassListener();
 }
 
+// বোতামে চাপলে লোকেশন ও সেন্সর আবার চালু করে (ব্যবহারকারীর ট্যাপ, তাই iPhone-এর অনুমতিও এখান থেকে চাওয়া যায়)
 function requestCompassPermission() {
     initQiblaCompass();
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        DeviceOrientationEvent.requestPermission().then(function(state) {
-            if (state === "granted") {
-                startCompassListener();
-            }
-        }).catch(console.error);
-    }
 }
 
 function startCompassListener() {
-    window.addEventListener("deviceorientationabsolute", handleOrientation, true);
-    window.addEventListener("deviceorientation", handleOrientation, true);
+    if (qiblaListening) return;
+
+    var begin = function() {
+        qiblaListening = true;
+        qiblaGotAbsolute = false;
+        qiblaSmoothHeading = null;
+        window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+        window.addEventListener("deviceorientation", handleOrientation, true);
+
+        // ৩ সেকেন্ডে কোনো সেন্সরের তথ্য না এলে ব্যবহারকারীকে জানাই
+        clearTimeout(qiblaSensorTimer);
+        qiblaSensorTimer = setTimeout(function() {
+            if (qiblaSmoothHeading === null) {
+                setQiblaStatus("ℹ️ কম্পাস সেন্সর পাওয়া যায়নি বা এই ব্রাউজারে সমর্থিত নয়। তীরটি উত্তরকে ওপরে ধরে কিবলার দিক দেখাচ্ছে।");
+            }
+        }, 3000);
+    };
+
+    // iPhone (iOS 13+): ট্যাপের মাধ্যমে সেন্সরের অনুমতি লাগে
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        DeviceOrientationEvent.requestPermission().then(function(state) {
+            if (state === "granted") {
+                begin();
+            } else {
+                setQiblaStatus("⚠️ কম্পাস সেন্সরের অনুমতি দেওয়া হয়নি। নিচের বোতাম চেপে আবার চেষ্টা করুন।");
+            }
+        }).catch(function() {
+            setQiblaStatus("⚠️ কম্পাস চালু করতে নিচের বোতামে ট্যাপ করুন।");
+        });
+    } else {
+        begin();
+    }
+}
+
+function stopCompassListener() {
+    window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
+    window.removeEventListener("deviceorientation", handleOrientation, true);
+    clearTimeout(qiblaSensorTimer);
+    qiblaListening = false;
+}
+
+// ফোন খাড়া করে ধরলে উত্তরের দিক বের করার W3C সূত্র
+function compassHeadingFromEuler(alpha, beta, gamma) {
+    var rad = Math.PI / 180;
+    var x = beta * rad;
+    var y = gamma * rad;
+    var z = alpha * rad;
+
+    var cY = Math.cos(y), cZ = Math.cos(z);
+    var sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+
+    var vx = -cZ * sY - sZ * sX * cY;
+    var vy = -sZ * sY + cZ * sX * cY;
+
+    var heading = Math.atan(vx / vy);
+    if (vy < 0) {
+        heading += Math.PI;
+    } else if (vx < 0) {
+        heading += 2 * Math.PI;
+    }
+    return heading * 180 / Math.PI;
 }
 
 function handleOrientation(event) {
-    var heading = null;
-    if (event.webkitCompassHeading !== undefined) {
-        heading = event.webkitCompassHeading;
-    } else if (event.alpha !== null) {
-        heading = 360 - event.alpha;
+    // সেকশন বন্ধ থাকলে সেন্সর শোনা বন্ধ করে দিই (ব্যাটারি বাঁচাতে)
+    var sec = document.getElementById('qibla-section');
+    if (!sec || sec.style.display !== 'block') {
+        stopCompassListener();
+        return;
     }
 
-    if (heading === null) return;
+    // অ্যান্ড্রয়েডে absolute ইভেন্ট এলে সাধারণ ইভেন্ট বাদ (সেটা উত্তরের সাপেক্ষে নয়)
+    if (event.type === "deviceorientationabsolute") {
+        qiblaGotAbsolute = true;
+    } else if (qiblaGotAbsolute) {
+        return;
+    }
+
+    var heading = null;
+    if (typeof event.webkitCompassHeading === "number") {
+        heading = event.webkitCompassHeading;
+    } else if (event.alpha !== null && event.alpha !== undefined) {
+        // সাধারণ deviceorientation অ্যান্ড্রয়েডে উত্তরের সাপেক্ষে নয়, তাই শুধু absolute বা iOS-এ ব্যবহার
+        if (event.type !== "deviceorientationabsolute" && !event.absolute) {
+            return;
+        }
+        heading = (360 - event.alpha) % 360;
+        // ফোন খাড়া করে ধরা থাকলে কাত হওয়ার সংশোধনসহ হিসাব
+        if (event.beta !== null && event.gamma !== null && Math.abs(event.beta) > 50 && Math.abs(event.beta) < 130) {
+            var tilted = compassHeadingFromEuler(event.alpha, event.beta, event.gamma);
+            if (!isNaN(tilted)) heading = tilted;
+        }
+    }
+
+    if (heading === null || isNaN(heading)) return;
+
+    // স্ক্রিন ঘুরানো থাকলে সংশোধন
+    if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") {
+        heading = (heading + screen.orientation.angle) % 360;
+    }
+
+    // কাঁপুনি কমাতে মসৃণ করা (৩৬০°/০° সীমা ঠিক রেখে)
+    if (qiblaSmoothHeading === null) {
+        qiblaSmoothHeading = heading;
+    } else {
+        var delta = ((heading - qiblaSmoothHeading + 540) % 360) - 180;
+        qiblaSmoothHeading = (qiblaSmoothHeading + delta * 0.25 + 360) % 360;
+    }
+    heading = qiblaSmoothHeading;
 
     var dial = document.getElementById('compass-dial');
     var ring = document.getElementById('compass-ring');
@@ -258,7 +365,7 @@ function handleOrientation(event) {
         if (ring) ring.classList.remove('aligned');
         if (badge) {
             badge.classList.remove('aligned');
-            badge.innerText = "ফোনটি ঘুরিয়ে কাবা আইকনকে ওপরের তীরের সাথে মেলান";
+            badge.innerText = "ফোনটি ঘুরিয়ে কাবা আইকনকে ওপরের তীরের সাথে মেলান";
         }
         qiblaVibrated = false;
     }
