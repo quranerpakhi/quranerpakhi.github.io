@@ -10,7 +10,6 @@ const CORE_ASSETS = [
   './icon-512.png',
   './icon-192.png'
 ];
-];
 
 self.addEventListener('install', function(event) {
   event.waitUntil(
