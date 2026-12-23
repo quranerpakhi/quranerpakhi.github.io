@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quraner-pakhi-v11';
+const CACHE_NAME = 'quraner-pakhi-v12';
 
 const CORE_ASSETS = [
   './',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './js/main.js',
   './js/extra-tools.js',
   './data/data.json',
+  './data/dictionary.json',
   './icon-512.png',
   './icon-192.png'
 ];
