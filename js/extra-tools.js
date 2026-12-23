@@ -209,19 +209,45 @@ function setQiblaStatus(text) {
     if (status) status.innerText = text;
 }
 
+var QIBLA_LOCATION_KEY = 'kp-last-location';
+
+// সর্বশেষ জানা লোকেশন (থাকলে) পড়ে
+function loadCachedQiblaLocation() {
+    try {
+        var p = JSON.parse(localStorage.getItem(QIBLA_LOCATION_KEY));
+        if (p && typeof p.lat === 'number' && typeof p.lon === 'number') return p;
+    } catch (e) {}
+    return null;
+}
+
+function saveCachedQiblaLocation(lat, lon) {
+    try {
+        localStorage.setItem(QIBLA_LOCATION_KEY, JSON.stringify({ lat: lat, lon: lon }));
+    } catch (e) {}
+}
+
 function initQiblaCompass() {
-    calculateQiblaFromCoords(23.8103, 90.4125);
+    var cached = loadCachedQiblaLocation();
+    if (cached) {
+        calculateQiblaFromCoords(cached.lat, cached.lon);
+    } else {
+        calculateQiblaFromCoords(23.8103, 90.4125);
+    }
+    var fallbackText = cached
+        ? "📍 সর্বশেষ জানা লোকেশন অনুযায়ী দিক দেখানো হচ্ছে"
+        : "📍 ডিফল্ট লোকেশন (ঢাকা) অনুযায়ী দিক দেখানো হচ্ছে। সঠিক দিকের জন্য লোকেশনের অনুমতি দিন।";
 
     if (navigator.geolocation) {
         setQiblaStatus("📍 আপনার লোকেশন খোঁজা হচ্ছে...");
         navigator.geolocation.getCurrentPosition(function(pos) {
             calculateQiblaFromCoords(pos.coords.latitude, pos.coords.longitude);
-            setQiblaStatus("✓ আপনার বর্তমান জিপিএস লোকেশন অনুযায়ী দিক নির্ধারিত হয়েছে");
+            saveCachedQiblaLocation(pos.coords.latitude, pos.coords.longitude);
+            setQiblaStatus("✓ আপনার বর্তমান জিপিএস লোকেশন অনুযায়ী কিবলার দিক নির্ধারিত হয়েছে");
         }, function() {
-            setQiblaStatus("📍 ডিফল্ট লোকেশন (ঢাকা) অনুযায়ী দিক দেখানো হচ্ছে");
+            setQiblaStatus(fallbackText);
         }, { timeout: 10000, maximumAge: 600000 });
     } else {
-        setQiblaStatus("📍 ডিফল্ট লোকেশন (ঢাকা) অনুযায়ী দিক দেখানো হচ্ছে");
+        setQiblaStatus(fallbackText);
     }
 
     startCompassListener();
