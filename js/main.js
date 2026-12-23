@@ -123,19 +123,7 @@ document.addEventListener("DOMContentLoaded", function() {
             setupLiveLink('meet-btn', "", failMsg);
         });
 
-    fetch('data/dictionary.json')
-        .then(function(response) { return response.ok ? response.json() : {}; })
-        .then(function(dictData) {
-            if (!dictData || typeof dictData !== 'object') return;
-            for (var key in dictData) {
-                if (Object.prototype.hasOwnProperty.call(dictData, key) && !Object.prototype.hasOwnProperty.call(customDictionary, key)) {
-                    customDictionary[key] = dictData[key];
-                }
-            }
-        })
-        .catch(function(err) { console.log("Dictionary JSON load error:", err); });
-
-    loadBuiltDictionaryIndexes();
+    loadDictionary();
 });
 
 // খোলা থাকা সব সেকশন একসাথে বন্ধ করার সহায়ক ফাংশন
@@ -220,7 +208,7 @@ function toggleDictionary() {
     } else {
         closeAllSections('dictionary-section');
         dictSection.style.display = 'block';
-        loadBuiltDictionaryIndexes();
+        loadDictionary();
         var input = document.getElementById('arabic-input');
         if (input) input.focus();
     }
@@ -238,329 +226,251 @@ function toggleQuran() {
     }
 }
 
+// ===== অভিধান (data/dictionary.json থেকে) =====
 var typingTimer;
 var activeSearchId = 0;
 var translationCache = {};
 var currentDictPosFilter = "all";
+var DICT = null;
+var dictLoading = null;
 
-var BUILT_DICT = {
-    loaded: false,
-    loadingPromise: null,
-    merged: {},
-    arToBn: { exact: {}, plain: {} },
-    bnToAr: { all: {}, verb: {}, noun: {} }
-};
+function loadDictionary() {
+    if (DICT) return Promise.resolve(DICT);
+    if (dictLoading) return dictLoading;
 
-function loadBuiltDictionaryIndexes() {
-    if (BUILT_DICT.loaded) return Promise.resolve(BUILT_DICT);
-    if (BUILT_DICT.loadingPromise) return BUILT_DICT.loadingPromise;
+    dictLoading = fetch('data/dictionary.json')
+        .then(function(r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+        })
+        .then(function(list) {
+            if (!Array.isArray(list)) throw new Error("dictionary.json ঠিক নেই");
+            DICT = list;
+            return DICT;
+        })
+        .catch(function(err) {
+            console.log("Dictionary load error:", err);
+            dictLoading = null;
+            return [];
+        });
 
-    BUILT_DICT.loadingPromise = Promise.all([
-        fetch('data/build/dictionary.merged.json').then(function(r) { return r.ok ? r.json() : {}; }),
-        fetch('data/build/ar_to_bn.json').then(function(r) { return r.ok ? r.json() : { exact: {}, plain: {} }; }),
-        fetch('data/build/bn_to_ar.json').then(function(r) { return r.ok ? r.json() : { all: {}, verb: {}, noun: {} }; })
-    ]).then(function(res) {
-        BUILT_DICT.merged = (res[0] && typeof res[0] === 'object') ? res[0] : {};
-        BUILT_DICT.arToBn = (res[1] && typeof res[1] === 'object') ? res[1] : { exact: {}, plain: {} };
-        BUILT_DICT.bnToAr = (res[2] && typeof res[2] === 'object') ? res[2] : { all: {}, verb: {}, noun: {} };
-        BUILT_DICT.loaded = true;
-        return BUILT_DICT;
-    }).catch(function(err) {
-        console.log("Built dictionary index load error:", err);
-        return BUILT_DICT;
-    }).finally(function() {
-        BUILT_DICT.loadingPromise = null;
-    });
-
-    return BUILT_DICT.loadingPromise;
+    return dictLoading;
 }
 
-// ৪. টাইপ করার সাথে সাথে অটো কাজ করা এবং ক্লিয়ার বাটন দেখানোর ফাংশন
-function autoSearchArabic() {
-    clearTimeout(typingTimer);
-    var inputField = document.getElementById('arabic-input');
-    var clearBtn = document.getElementById('clear-btn');
-    var resultDiv = document.getElementById('dict-result');
-    if (!inputField || !resultDiv) return;
-
-    var word = inputField.value.trim();
-
-    if (clearBtn) {
-        clearBtn.style.display = inputField.value.length > 0 ? "block" : "none";
-    }
-
-    if (!word) {
-        activeSearchId++;
-        currentDictPosFilter = "all";
-        resultDiv.innerHTML = "";
-        return;
-    }
-
-    resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>অর্থ খোঁজা হচ্ছে...</span>";
-
-    typingTimer = setTimeout(function() {
-        searchArabicWord();
-    }, 350);
-}
-
-// ৫. ক্লিয়ার (X) বাটনে ক্লিক করলে বক্স ও ফলাফল মুছে ফেলার ফাংশন
-function clearArabicInput() {
-    clearTimeout(typingTimer);
-    activeSearchId++;
-    currentDictPosFilter = "all";
-
-    var inputField = document.getElementById('arabic-input');
-    var clearBtn = document.getElementById('clear-btn');
-    var resultDiv = document.getElementById('dict-result');
-
-    if (inputField) inputField.value = "";
-    if (resultDiv) resultDiv.innerHTML = "";
-    if (clearBtn) clearBtn.style.display = "none";
-    if (inputField) inputField.focus();
-}
-
-// আরবী হরকত/তাশকীল ও অদৃশ্য চিহ্ন বাদ দিয়ে নরমালাইজ করার হেল্পার
+// আরবী থেকে হরকত ও অদৃশ্য চিহ্ন বাদ দিয়ে মিলানোর উপযোগী করা
 function normalizeArabic(text) {
-    return (text || "")
-        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\uFEFF]/g, "")
-        .replace(/[كک]/g, "ك")
-        .replace(/[يیى]/g, "ي")
-        .replace(/[إأآاٱ]/g, "ا")
+    return String(text || "")
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/g, "")
+        .replace(/ک/g, "ك")
+        .replace(/[یى]/g, "ي")
+        .replace(/[إأآٱ]/g, "ا")
         .replace(/ة/g, "ه")
         .replace(/\s+/g, " ")
         .trim();
 }
 
-function normalizeBanglaSearchKey(text) {
+// প্রতিটি অক্ষরের সাথে তার হরকত আলাদা করা
+function splitHarakat(text) {
+    var parts = [];
+    String(text || "").replace(/[\u0640\u200B-\u200F\uFEFF]/g, "").split("").forEach(function(ch) {
+        if (/[\u064B-\u065F\u0670]/.test(ch)) {
+            if (parts.length) parts[parts.length - 1].marks.push(ch);
+        } else {
+            parts.push({ letter: ch, marks: [] });
+        }
+    });
+    return parts;
+}
+
+// ব্যবহারকারী যে হরকত দিয়েছেন তা শব্দের সাথে মেলে কি না (শেষ অক্ষরের হরকত বাদে)
+function harakatMatches(typed, form) {
+    var a = splitHarakat(typed);
+    var b = splitHarakat(form);
+    if (a.length !== b.length) return true;
+
+    var vowel = /[\u064E\u064F\u0650\u0652]/;
+    for (var i = 0; i < a.length - 1; i++) {
+        var x = a[i].marks.filter(function(m) { return vowel.test(m); })[0];
+        var y = b[i].marks.filter(function(m) { return vowel.test(m); })[0];
+        if (x && y && x !== y) return false;
+        if (a[i].marks.indexOf("\u0651") !== -1 && b[i].marks.indexOf("\u0651") === -1) return false;
+    }
+    return true;
+}
+
+function normalizeBangla(text) {
     return String(text || "")
-        .replace(/\(.*?\)/g, "")
-        .replace(/[“”"'`.,!?()[\]{}:;/\\|+-]/g, " ")
+        .normalize("NFC")
+        .replace(/\(.*?\)/g, " ")
+        .replace(/[“”"'`.,!?()\[\]{}:;।\/\\|+\u200C\u200D-]/g, " ")
         .replace(/\s+/g, " ")
-        .trim()
-        .toLowerCase();
+        .trim();
 }
 
-function detectBanglaPosIntent(query) {
-    var q = String(query || "").trim();
-    if (/(করতে|লিখতে|পড়তে|পড়তে|যেতে|আসতে|খেতে|লিখেছে|লিখল|করল|করুন|লিখুন|পড়ুন|পড়ুন|দেখুন|শুনুন|াও|ো)$/.test(q)) {
-        return "verb";
-    }
-    if (/(বই|কিতাব|পানি|দুধ|ঘর|মানুষ|জ্ঞান|কাজ|আমল|বস্তু|লাঠি|সমূহ)$/.test(q)) {
-        return "noun";
-    }
-    return "all";
+// সাধারণ বানান-ভুল মিলিয়ে নেওয়া (ী/ি, ূ/ু, ণ/ন, চন্দ্রবিন্দু)
+function looseBangla(text) {
+    return normalizeBangla(text)
+        .replace(/ী/g, "ি")
+        .replace(/ূ/g, "ু")
+        .replace(/ণ/g, "ন")
+        .replace(/ঁ/g, "");
 }
 
-function getEntryPosType(entry) {
-    if (!entry) return "other";
-    if (entry.posType) return entry.posType;
-    var raw = String(entry.pos || entry.posLabel || "").toLowerCase();
-    if (raw.indexOf("verb") !== -1 || raw.indexOf("ক্রিয়া") !== -1 || raw.indexOf("ক্রিয়া") !== -1) {
-        return "verb";
-    }
-    if (raw.indexOf("noun") !== -1 || raw.indexOf("বিশেষ্য") !== -1) {
-        return "noun";
-    }
-    return "other";
-}
+function searchByBangla(query) {
+    var q = normalizeBangla(query).replace(/^(একটি|একটা|একজন)\s+/, "");
+    if (!q) return { exact: [], related: [] };
 
-function getBuiltArabicMatches(rawWord) {
-    if (!BUILT_DICT.loaded) return [];
-    var trimmed = String(rawWord || "").trim();
-    var plain = normalizeArabic(trimmed);
-    var ids = (BUILT_DICT.arToBn.exact && BUILT_DICT.arToBn.exact[trimmed]) ||
-              (BUILT_DICT.arToBn.plain && BUILT_DICT.arToBn.plain[plain]) || [];
+    // "বইগুলো", "বইসমূহ" লিখলে "বই" খোঁজা হবে
+    var queries = [q];
+    var singular = q.replace(/\s*(গুলো|গুলি|সমূহ|দেরকে|দের)$/, "");
+    if (singular && singular !== q) queries.push(singular);
 
-    return ids.map(function(id) { return BUILT_DICT.merged[id]; }).filter(Boolean);
-}
-
-function getBuiltBanglaMatches(rawWord) {
-    if (!BUILT_DICT.loaded) return [];
-    var key = normalizeBanglaSearchKey(rawWord);
-    if (!key) return [];
-
-    var intent = detectBanglaPosIntent(rawWord);
-    var ids = [];
-
-    if (intent === "verb" && BUILT_DICT.bnToAr.verb && BUILT_DICT.bnToAr.verb[key]) {
-        ids = BUILT_DICT.bnToAr.verb[key];
-    } else if (intent === "noun" && BUILT_DICT.bnToAr.noun && BUILT_DICT.bnToAr.noun[key]) {
-        ids = BUILT_DICT.bnToAr.noun[key];
-    } else if (BUILT_DICT.bnToAr.all && BUILT_DICT.bnToAr.all[key]) {
-        ids = BUILT_DICT.bnToAr.all[key];
-    }
-
-    // exact key না মিললে partial match
-    if (!ids.length && BUILT_DICT.bnToAr.all) {
-        var partialIds = [];
-        Object.keys(BUILT_DICT.bnToAr.all).forEach(function(k) {
-            if (k.indexOf(key) !== -1) {
-                (BUILT_DICT.bnToAr.all[k] || []).forEach(function(id) {
-                    if (partialIds.indexOf(id) === -1) partialIds.push(id);
-                });
-            }
+    function find(normalize) {
+        var keys = queries.map(normalize);
+        return DICT.filter(function(e) {
+            return e.bn.some(function(b) { return keys.indexOf(normalize(b)) !== -1; });
         });
-        ids = partialIds;
     }
 
-    return ids.map(function(id) { return BUILT_DICT.merged[id]; }).filter(Boolean);
+    var exact = find(normalizeBangla);
+    if (!exact.length) exact = find(looseBangla);
+
+    // কাছাকাছি শব্দ: যেমন "করা" বা "ঘুম" দিয়ে শুরু বা শেষ হওয়া বাক্যাংশ
+    var key = looseBangla(q);
+    var related = key.length < 2 ? [] : DICT.filter(function(e) {
+        if (exact.indexOf(e) !== -1) return false;
+        return e.bn.some(function(b) {
+            var words = looseBangla(b).split(" ");
+            return words.indexOf(key) !== -1 || looseBangla(b).indexOf(key) === 0;
+        });
+    }).slice(0, 12);
+
+    return { exact: exact, related: related };
 }
 
-// একাধিক অর্থকে আলাদা তালিকায় ভাগ করার হেল্পার
-function splitMeanings(text) {
-    if (!text) return [];
-    return text
-        .split(/[\/,|;]+/)
-        .map(function(s) { return s.trim(); })
-        .filter(Boolean);
-}
-
-// বাজে/অসম্পূর্ণ API অনুবাদ ফিল্টার করার হেল্পার
-function isBadTranslation(enText, bnText, rawWord) {
-    var e = (enText || "").trim();
-    var b = (bnText || "").trim();
-    var eLow = e.toLowerCase();
-    var raw = (rawWord || "").trim();
-
-    if (!e && !b) return true;
-
-    var badEn = ["kita", "kitabun", "undefined", "null", "error", "nan"];
-    var badBn = ["কিতা", "কিতাবুন", "undefined", "null", "error", "অফলাইন"];
-
-    if (badEn.indexOf(eLow) !== -1 || badBn.indexOf(b) !== -1) return true;
-    if (/^\?+$/.test(e) || /^\?+$/.test(b)) return true;
-
-    if (raw && e === raw && (!b || b === raw)) return true;
-
-    return false;
-}
-
-// ৬. নিজস্ব বিশেষ শব্দের তালিকা (বচন ও একাধিক অর্থসহ)
-var customDictionary = {
-    "كتاب": {
-        arVowel: "كِتَابٌ",
-        root: "ك - ت - ب",
-        bnPrimary: "একটি বই",
-        bnMeanings: ["একটি বই", "গ্রন্থ / কিতাব", "লিখিত বিধান বা দলিল"],
-        en: "a book / scripture",
-        pos: "বিশেষ্য (একবচন / মুযাক্কার)",
-        dual: { ar: "كِتَابَانِ / كِتَابَيْنِ", bn: "দুটি বই" },
-        plural: { ar: "كُتُبٌ", bn: "অনেকগুলো বই / কিতাবসমূহ" },
-        example: { ar: "هَذَا كِتَابٌ مُفِيدٌ", bn: "এটি একটি উপকারী বই।" }
-    },
-    "كتابان": {
-        arVowel: "كِتَابَانِ",
-        root: "ك - ت - ب",
-        bnPrimary: "দুটি বই",
-        bnMeanings: ["দুটি বই (রফা অবস্থা)", "দুটি গ্রন্থ"],
-        en: "two books",
-        pos: "বিশেষ্য (দ্বিবচন / মুযাক্কার)",
-        singular: { ar: "كِتَابٌ", bn: "একটি বই" },
-        plural: { ar: "كُتُبٌ", bn: "অনেকগুলো বই" }
-    },
-    "كتب": {
-        arVowel: "كُتُبٌ",
-        root: "ك - ت - ب",
-        bnPrimary: "অনেকগুলো বই",
-        bnMeanings: ["অনেকগুলো বই", "কিতাবসমূহ / গ্রন্থাবলি"],
-        en: "books",
-        pos: "বিশেষ্য (বহুবচন)",
-        singular: { ar: "كِتَابٌ", bn: "একটি বই" },
-        dual: { ar: "كِتَابَانِ / كِتَابَيْنِ", bn: "দুটি বই" }
-    },
-    "تَلْقَفُ": {
-        bnPrimary: "গিলে ফেলা / লুফে নেওয়া",
-        bnMeanings: ["গিলে ফেলা", "লুফে নেওয়া"],
-        en: "swallows / devours",
-        pos: "ক্রিয়া (Verb)"
-    },
-    "عَصَاكَ": {
-        bnPrimary: "তোমার একটি লাঠি",
-        bnMeanings: ["তোমার লাঠি", "তোমার হাতের ছড়ি"],
-        en: "your staff / stick",
-        pos: "বিশেষ্য (Noun)"
-    },
-    "يَأْفِكُونَ": {
-        bnPrimary: "তারা মিথ্যা রচনা করে",
-        bnMeanings: ["তারা মিথ্যা রচনা করে", "ভেল্কিবাজি করে"],
-        en: "they falsify / invent",
-        pos: "ক্রিয়া (Verb)"
-    },
-    "مَا يَأْفِكُونَ": {
-        bnPrimary: "তারা যা মিথ্যা রচনা করছে",
-        bnMeanings: ["তারা যা মিথ্যা রচনা করছে"],
-        en: "what they falsify",
-        pos: "বাক্যাংশ (Phrase)"
-    },
-    "كَتَبَ": {
-        arVowel: "كَتَبَ",
-        root: "ك - ت - ب",
-        bnPrimary: "সে লিখেছে / তিনি লিখেছেন",
-        bnMeanings: ["সে লিখেছে / তিনি লিখেছেন (মাযী)", "লিপিবদ্ধ করেছেন"],
-        en: "he wrote",
-        pos: "ক্রিয়া (মাযী / একবচন / মুযাক্কার)",
-        example: { ar: "كَتَبَ اللَّهُ", bn: "আল্লাহ নির্ধারণ/লিপিবদ্ধ করেছেন।" }
-    },
-    "يَكْتُبُ": {
-        arVowel: "يَكْتُبُ",
-        root: "ك - ت - ب",
-        bnPrimary: "সে লেখে / লিখছে",
-        bnMeanings: ["সে লেখে", "লিখছে (মুযারি)"],
-        en: "he writes / is writing",
-        pos: "ক্রিয়া (মুযারি / একবচন / মুযাক্কার)"
-    }
+var FORM_LABELS = {
+    ar: "",
+    plural: "বহুবচন",
+    female: "স্ত্রীলিঙ্গ",
+    mudari: "মুযারি (বর্তমান/ভবিষ্যৎ)",
+    masdar: "মাসদার"
 };
 
-function findCustomEntry(rawWord) {
-    var trimmed = (rawWord || "").trim();
-    if (!trimmed) return null;
+function searchByArabic(query) {
+    var q = normalizeArabic(query);
 
-    if (Object.prototype.hasOwnProperty.call(customDictionary, trimmed)) {
-        return customDictionary[trimmed];
+    function find(key) {
+        var hits = [];
+        DICT.forEach(function(e) {
+            ["ar", "plural", "female", "mudari", "masdar"].forEach(function(field) {
+                if (e[field] && normalizeArabic(e[field]) === key) {
+                    hits.push({ entry: e, field: field, form: e[field] });
+                }
+            });
+        });
+        return hits;
     }
 
-    for (var k in customDictionary) {
-        if (Object.prototype.hasOwnProperty.call(customDictionary, k) && customDictionary[k].arVowel === trimmed) {
-            return customDictionary[k];
-        }
+    var typed = String(query).trim();
+    var hits = find(q);
+    // "ال" সহ লিখলে "ال" বাদ দিয়ে খোঁজা
+    if (!hits.length && q.indexOf("ال") === 0 && q.length > 3) {
+        hits = find(q.slice(2));
+        typed = typed.replace(/^ا[\u064B-\u065F]*ل[\u064B-\u0650\u0652]*/, "").replace(/^(.)\u0651/, "$1");
     }
 
-    var normTarget = normalizeArabic(trimmed);
-    for (var key in customDictionary) {
-        if (Object.prototype.hasOwnProperty.call(customDictionary, key) && normalizeArabic(key) === normTarget) {
-            return customDictionary[key];
-        }
+    // হরকত দিলে শুধু সেই হরকতের সাথে মেলা শব্দ রাখা
+    if (/[\u064E\u064F\u0650\u0651\u0652]/.test(typed)) {
+        var strict = hits.filter(function(h) { return harakatMatches(typed, h.form); });
+        if (strict.length) hits = strict;
     }
-    return null;
+
+    // মূল রূপ আগে দেখানো
+    hits.sort(function(a, b) { return (a.field === "ar" ? 0 : 1) - (b.field === "ar" ? 0 : 1); });
+    // একই শব্দ একবারই দেখানো
+    return hits.filter(function(h, i) {
+        return hits.findIndex(function(x) { return x.entry === h.entry; }) === i;
+    });
 }
 
-function findBanglaCustomMatches(query) {
-    var q = normalizeBanglaSearchKey(query);
-    var matches = [];
-    for (var key in customDictionary) {
-        if (!Object.prototype.hasOwnProperty.call(customDictionary, key)) continue;
-        var entry = customDictionary[key];
-        var hay = normalizeBanglaSearchKey([entry.bnPrimary || ""].concat(entry.bnMeanings || []).join(" "));
-        if (q && hay.indexOf(q) !== -1) {
-            matches.push({ key: key, entry: entry });
-        }
-    }
-    return matches;
+function bnPlural(e) {
+    if (e.unit === "টি") return "অনেকগুলো " + e.bn[0];
+    if (e.unit === "জন") return "একাধিক " + e.bn[0];
+    return e.bn[0] + " (বহুবচন)";
 }
 
-function escapeHtmlAttr(str) {
-    return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+function bnWithUnit(e) {
+    var first = e.bn[0];
+    if (e.unit === "টি") return "একটি " + first;
+    if (e.unit === "জন") return "একজন " + first;
+    return first;
+}
+
+function arabicSpan(text, size) {
+    return '<span dir="rtl" style="font-family:\'Noto Naskh Arabic\',\'Amiri\',serif; font-size:' + (size || 22) +
+        'px; font-weight:bold; color:#006666;">' + escapeHtml(text) + '</span>';
+}
+
+function infoRow(label, value) {
+    return '<div style="font-size:16px; color:#2c3e50; margin-top:4px;">' + label + ': ' + value + '</div>';
+}
+
+function renderEntry(e, matched) {
+    var typeNames = { noun: "বিশেষ্য", verb: "ক্রিয়া", adj: "বিশেষণ", other: "অন্যান্য" };
+    var field = matched ? matched.field : "bn";
+    var headword = e.ar;
+    var meaning = [bnWithUnit(e)].concat(e.bn.slice(1)).join(", ");
+
+    if (e.type === "verb") {
+        if (field === "ar") {
+            meaning = e.past;                       // মাযী লিখলে অতীতের অর্থ
+        } else if (field === "mudari") {
+            headword = e.mudari;
+            meaning = e.bn[0] + " (বর্তমান/ভবিষ্যৎ কাল)";
+        } else {
+            headword = e.masdar;                    // বাংলা বা মাসদার লিখলে মাসদার
+            meaning = e.bn.join(", ");
+        }
+    } else if (field === "plural") {
+        headword = e.plural;
+        meaning = bnPlural(e);
+    } else if (field === "female") {
+        headword = e.female;
+    }
+
+    var html = '<div style="border:1px solid #d9e8e5; border-radius:10px; padding:12px; margin-bottom:10px; background:#fff; text-align:center;">';
+    html += '<div>' + arabicSpan(headword, 32) + '</div>';
+    html += '<div style="color:#d35400; font-size:22px; font-weight:bold;">' + escapeHtml(meaning) + '</div>';
+
+    if (field === "plural" || field === "female" || field === "mudari") {
+        html += '<div style="font-size:14px; color:#8e44ad; margin-top:4px;">এটি ' + arabicSpan(e.ar, 18) +
+            ' শব্দের ' + FORM_LABELS[field] + ' রূপ</div>';
+    }
+
+    if (e.type === "verb") {
+        html += infoRow("মাসদার", arabicSpan(e.masdar));
+        html += infoRow("মাযী (অতীত)", arabicSpan(e.ar) + " — " + escapeHtml(e.past));
+        html += infoRow("মুযারি (বর্তমান/ভবিষ্যৎ)", arabicSpan(e.mudari));
+        html += '<button type="button" class="dict-sarf-btn" data-verb="' + escapeHtml(e.ar) +
+            '" style="margin-top:8px; padding:6px 16px; border-radius:16px; border:none; background:#8e44ad; color:#fff; cursor:pointer; font-weight:600;">🔄 সরফ টেবিল দেখুন</button>';
+    }
+    if (e.plural) html += infoRow("বহুবচন", arabicSpan(e.plural));
+    if (e.female) html += infoRow("স্ত্রীলিঙ্গ", arabicSpan(e.female));
+    if (e.en) html += '<div style="font-size:15px; color:#1e8449; margin-top:4px;">English: ' + escapeHtml(e.en) + '</div>';
+    html += '<div style="font-size:14px; color:#777;">পদ প্রকরণ: ' + escapeHtml(e.label || typeNames[e.type] || "") + '</div>';
+    if (e.example) {
+        html += '<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #e0e0e0;">' + arabicSpan(e.example.ar) +
+            '<div style="color:#008080; font-size:15px;">' + escapeHtml(e.example.bn) + '</div></div>';
+    }
+    return html + '</div>';
 }
 
 function renderPosFilterBar(activeFilter) {
     var tabs = [
         { key: "all", label: "সব" },
         { key: "verb", label: "ক্রিয়া" },
-        { key: "noun", label: "বিশেষ্য" }
+        { key: "noun", label: "বিশেষ্য" },
+        { key: "adj", label: "বিশেষণ" }
     ];
     return '<div style="margin-bottom:10px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">' +
         tabs.map(function(t) {
@@ -571,46 +481,46 @@ function renderPosFilterBar(activeFilter) {
     '</div>';
 }
 
-function renderCustomDictCard(entry) {
-    var meanings = (entry.bnMeanings && entry.bnMeanings.length) ? entry.bnMeanings : [entry.bnPrimary];
-    var meaningsHtml = meanings.length > 1
-        ? '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
-          meanings.map(function(m) { return '<li>' + m + '</li>'; }).join('') + '</ul>'
-        : '';
-
-    var forms = [];
-    if (entry.singular) forms.push('একবচন: <strong>' + entry.singular.ar + '</strong> (' + entry.singular.bn + ')');
-    if (entry.dual) forms.push('দ্বিবচন: <strong>' + entry.dual.ar + '</strong> (' + entry.dual.bn + ')');
-    if (entry.plural) forms.push('বহুবচন: <strong>' + entry.plural.ar + '</strong> (' + entry.plural.bn + ')');
-
-    var posText = entry.pos || entry.posLabel || '';
-    var html = '<div style="display:block; margin-bottom:6px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + entry.bnPrimary + '</span></div>';
-    if (entry.arVowel || entry.root) {
-        html += '<div style="font-size:14px; color:#666; margin-bottom:8px;">' +
-            (entry.arVowel ? 'হরকতসহ: <strong style="font-size:18px; color:#2c3e50;">' + entry.arVowel + '</strong>' : '') +
-            (entry.root ? ' &nbsp;|&nbsp; মূল (Root): <strong>' + entry.root + '</strong>' : '') +
-        '</div>';
-    }
-    html += meaningsHtml;
-    if (forms.length) {
-        html += '<div style="background:#f8fcfb; border:1px solid #d5ece7; border-radius:8px; padding:10px 12px; margin:10px 0; font-size:14px; color:#1a252f; text-align:right;">' +
-            forms.join(' &nbsp;•&nbsp; ') + '</div>';
-    }
-    if (entry.en) {
-        html += '<div style="display:block; font-size:17px; color:#1e8449; margin-bottom:4px;">ইংরেজি অর্থ: <strong>' + entry.en + '</strong></div>';
-    }
-    if (posText) {
-        html += '<div style="display:block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posText + '</strong></div>';
-    }
-    if (entry.example) {
-        html += '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e0e0e0; font-size:15px; color:#2c3e50; text-align:right;">' +
-            '<div dir="rtl" style="font-size:22px; font-weight:bold; font-family:\'Noto Naskh Arabic\', \'Amiri\', \'Traditional Arabic\', Tahoma, sans-serif;">' + entry.example.ar + '</div>' +
-            '<div style="color:#008080; text-align:center;">' + entry.example.bn + '</div></div>';
-    }
-    return html;
+function renderRelated(list) {
+    if (!list.length) return "";
+    return '<div style="margin-top:8px; font-size:14px; color:#2c3e50;">সম্পর্কিত শব্দ: ' +
+        list.map(function(e) {
+            return '<button type="button" class="dict-chip-btn" data-word="' + escapeHtml(e.bn[0]) +
+                '" style="margin:3px; padding:4px 10px; border-radius:16px; border:1px solid #008080; background:#f0f7f7; color:#006666; cursor:pointer; font-weight:600;">' +
+                escapeHtml(e.bn[0]) + '</button>';
+        }).join('') + '</div>';
 }
 
-// ইভেন্ট ডেলিগেশন দিয়ে সংশ্লিষ্ট শব্দের বাটন ও POS ফিল্টার হ্যান্ডল করা
+// ৪. টাইপ করার সাথে সাথে খোঁজা
+function autoSearchArabic() {
+    clearTimeout(typingTimer);
+    activeSearchId++;
+    var inputField = document.getElementById('arabic-input');
+    var clearBtn = document.getElementById('clear-btn');
+    var resultDiv = document.getElementById('dict-result');
+    if (!inputField || !resultDiv) return;
+
+    if (clearBtn) clearBtn.style.display = inputField.value.length > 0 ? "block" : "none";
+
+    if (!inputField.value.trim()) {
+        currentDictPosFilter = "all";
+        resultDiv.innerHTML = "";
+        return;
+    }
+
+    resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>অর্থ খোঁজা হচ্ছে...</span>";
+    typingTimer = setTimeout(searchArabicWord, 450);
+}
+
+// ৫. ক্লিয়ার (X) বাটন
+function clearArabicInput() {
+    var inputField = document.getElementById('arabic-input');
+    if (!inputField) return;
+    inputField.value = "";
+    autoSearchArabic();
+    inputField.focus();
+}
+
 document.addEventListener("click", function(e) {
     var posBtn = e.target.closest(".dict-pos-filter-btn");
     if (posBtn) {
@@ -619,18 +529,51 @@ document.addEventListener("click", function(e) {
         return;
     }
 
-    var btn = e.target.closest(".dict-chip-btn");
-    if (!btn) return;
-    var word = btn.getAttribute("data-word");
+    var chip = e.target.closest(".dict-chip-btn");
     var inputField = document.getElementById('arabic-input');
-    if (word && inputField) {
-        inputField.value = word;
+    if (chip && inputField) {
+        inputField.value = chip.getAttribute("data-word");
         currentDictPosFilter = "all";
         autoSearchArabic();
+        return;
+    }
+
+    var sarfBtn = e.target.closest(".dict-sarf-btn");
+    if (sarfBtn) {
+        var sarf = document.getElementById('sarf-section');
+        if (!sarf) return;
+        closeAllSections('sarf-section');
+        sarf.style.display = 'block';
+        sarf.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        quickSarf(sarfBtn.getAttribute("data-verb"));
     }
 });
 
-// ৭. আরবী ও বাংলা থেকে নির্ভুল অর্থ বের করার মূল ফাংশন
+// অভিধানে না থাকলে অনলাইন যন্ত্রানুবাদ
+async function machineTranslate(sl, tl, text) {
+    var cacheKey = sl + "|" + tl + "|" + text;
+    if (translationCache[cacheKey]) return translationCache[cacheKey];
+
+    var url = "https://script.google.com/macros/s/AKfycbwE8Sp-n0ouvw_IE3m9nnyd_wE0--NLZvZYOmuQ21X7wOtx8nKsJKwhqTXodQEunV0O/exec" +
+        "?sl=" + sl + "&tl=" + tl + "&q=" + encodeURIComponent(text);
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 8000);
+    try {
+        var res = await fetch(url, { signal: controller.signal });
+        var data = await res.json();
+        if (!data || data.offline || data.error) return "";
+        var out = data.translated || data.result || data.text || (data.data && data.data.translated) || "";
+        out = typeof out === "string" ? out.trim() : "";
+        if (!out || out === text || /^(\?+|undefined|null|error|nan)$/i.test(out)) return "";
+        translationCache[cacheKey] = out;
+        return out;
+    } catch (e) {
+        return "";
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 async function searchArabicWord() {
     var requestId = ++activeSearchId;
     var inputField = document.getElementById('arabic-input');
@@ -643,233 +586,57 @@ async function searchArabicWord() {
         return;
     }
 
-    await loadBuiltDictionaryIndexes();
+    await loadDictionary();
     if (requestId !== activeSearchId) return;
 
-    var scriptUrl = "https://script.google.com/macros/s/AKfycbwE8Sp-n0ouvw_IE3m9nnyd_wE0--NLZvZYOmuQ21X7wOtx8nKsJKwhqTXodQEunV0O/exec";
     var isBangla = /[\u0980-\u09FF]/.test(rawWord);
-
     inputField.style.direction = isBangla ? "ltr" : "rtl";
     inputField.style.textAlign = isBangla ? "left" : "right";
 
-    async function fetchWithTimeout(url, timeoutMs) {
-        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        var timer = null;
-        if (controller) {
-            timer = setTimeout(function() { controller.abort(); }, timeoutMs || 8000);
-        }
-        try {
-            var res = await fetch(url, controller ? { signal: controller.signal } : {});
-            if (!res.ok) return null;
-            return await res.json();
-        } catch (e) {
-            return null;
-        } finally {
-            if (timer) clearTimeout(timer);
-        }
-    }
-
-    async function getGoogleTranslation(sl, tl, text) {
-        var cacheKey = sl + "|" + tl + "|" + text;
-        if (Object.prototype.hasOwnProperty.call(translationCache, cacheKey)) {
-            return translationCache[cacheKey];
-        }
-
-        var url = scriptUrl + "?sl=" + encodeURIComponent(sl) +
-            "&tl=" + encodeURIComponent(tl) +
-            "&q=" + encodeURIComponent(text);
-
-        var data = await fetchWithTimeout(url, 8000);
-        if (!data || data.offline || data.error) return "";
-
-        var out = data.translated || data.result || data.text || (data.data && data.data.translated) || "";
-        out = (typeof out === "string") ? out.trim() : "";
-
-        if (out) {
-            translationCache[cacheKey] = out;
-        }
-        return out;
-    }
-
-    // ১. বাংলা থেকে আরবী ও ইংরেজি অর্থ (লোকাল রিভার্স ইনডেক্সকে অগ্রাধিকার)
-    if (isBangla) {
-        var builtBnMatches = getBuiltBanglaMatches(rawWord);
-        var filteredBnMatches = builtBnMatches.filter(function(item) {
-            if (currentDictPosFilter === "all") return true;
-            return getEntryPosType(item) === currentDictPosFilter;
-        });
-
-        var bnCustomMatches = findBanglaCustomMatches(rawWord);
-
-        if (filteredBnMatches.length) {
-            var localHtml = renderPosFilterBar(currentDictPosFilter);
-            localHtml += filteredBnMatches.map(function(entry) {
-                return '<div style="border:1px solid #d9e8e5; border-radius:10px; padding:12px; margin-bottom:10px; background:#fff;">' +
-                    '<div dir="rtl" style="font-size:26px; font-weight:bold; color:#006666; text-align:right; margin-bottom:4px;">' + (entry.arVowel || entry.arPlain) + '</div>' +
-                    renderCustomDictCard(entry) +
-                '</div>';
-            }).join('');
-            resultDiv.innerHTML = localHtml;
-            return;
-        }
-
-        resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>আরবী অর্থ খোঁজা হচ্ছে...</span>";
-
-        var pairBn = await Promise.all([
-            getGoogleTranslation("bn", "ar", rawWord),
-            getGoogleTranslation("bn", "en", rawWord)
-        ]);
-        if (requestId !== activeSearchId) return;
-
-        var arText = pairBn[0];
-        var enText = pairBn[1];
-
-        if (arText || bnCustomMatches.length || builtBnMatches.length) {
-            var html = renderPosFilterBar(currentDictPosFilter);
-            if (arText) {
-                html += '<div style="display: block; margin-bottom: 8px;">আরবী অর্থ (API): <span style="color:#d35400; font-size:28px; font-weight:bold;">' + arText + '</span></div>';
-            }
-            if (enText) {
-                html += '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom:8px;">ইংরেজি অর্থ: <strong>' + enText + '</strong></div>';
-            }
-            if (bnCustomMatches.length) {
-                html += '<div style="margin-top:10px; font-size:14px; color:#2c3e50;">সংশ্লিষ্ট শব্দ (বচনসহ): ' +
-                    bnCustomMatches.map(function(m) {
-                        return '<button type="button" class="dict-chip-btn" data-word="' + escapeHtmlAttr(m.key) + '" style="margin:3px; padding:4px 10px; border-radius:16px; border:1px solid #008080; background:#f0f7f7; color:#006666; cursor:pointer; font-weight:600;">' +
-                            m.key + ' — ' + m.entry.bnPrimary + '</button>';
-                    }).join('') + '</div>';
-            }
-            resultDiv.innerHTML = html;
+    var matches = [];
+    var related = [];
+    if (DICT) {
+        if (isBangla) {
+            var found = searchByBangla(rawWord);
+            // "বইগুলো", "বইসমূহ" লিখলে বহুবচন দেখানো
+            var askedPlural = /(গুলো|গুলি|সমূহ|দেরকে|দের)$/.test(normalizeBangla(rawWord));
+            matches = found.exact.map(function(e) {
+                return { entry: e, field: askedPlural && e.plural ? "plural" : "bn" };
+            });
+            related = found.related;
         } else {
-            resultDiv.innerHTML = renderPosFilterBar(currentDictPosFilter) +
-                "<span style='color:red; font-size:16px;'>অর্থ খুঁজে পাওয়া যায়নি, আবার চেষ্টা করুন।</span>";
+            matches = searchByArabic(rawWord);
         }
+    }
+
+    function byFilter(e) {
+        return currentDictPosFilter === "all" || e.type === currentDictPosFilter;
+    }
+
+    if (matches.length) {
+        var shown = matches.filter(function(m) { return byFilter(m.entry); });
+        resultDiv.innerHTML = renderPosFilterBar(currentDictPosFilter) +
+            (shown.length
+                ? shown.map(function(m) { return renderEntry(m.entry, m); }).join('')
+                : '<div style="color:#666; font-size:15px;">এই পদ প্রকরণে কোনো ফল নেই। "সব" চাপুন।</div>') +
+            renderRelated(related.filter(byFilter));
         return;
     }
 
-    // ২. আরবী থেকে বাংলা ও ইংরেজি অর্থ (লোকাল ইনডেক্স -> কাস্টম ডিকশনারি -> API)
-    var builtArMatches = getBuiltArabicMatches(rawWord).filter(function(item) {
-        if (currentDictPosFilter === "all") return true;
-        return getEntryPosType(item) === currentDictPosFilter;
-    });
+    resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>অভিধানে নেই, অনলাইনে খোঁজা হচ্ছে...</span>";
 
-    if (builtArMatches.length) {
-        var arLocalHtml = renderPosFilterBar(currentDictPosFilter);
-        arLocalHtml += builtArMatches.map(function(entry) {
-            return '<div style="border:1px solid #d9e8e5; border-radius:10px; padding:12px; margin-bottom:10px; background:#fff;">' +
-                renderCustomDictCard(entry) +
-            '</div>';
-        }).join('');
-        resultDiv.innerHTML = arLocalHtml;
-        return;
-    }
-
-    var customEntry = findCustomEntry(rawWord);
-    if (customEntry && (currentDictPosFilter === "all" || getEntryPosType(customEntry) === currentDictPosFilter)) {
-        resultDiv.innerHTML = renderPosFilterBar(currentDictPosFilter) + renderCustomDictCard(customEntry);
-        return;
-    }
-
-    resultDiv.innerHTML = "<span style='color:#666; font-size:16px;'>সঠিক অর্থ খোঁজা হচ্ছে...</span>";
-
-    var pairAr = await Promise.all([
-        getGoogleTranslation("ar", "en", rawWord),
-        getGoogleTranslation("ar", "bn", rawWord)
-    ]);
+    var translated = await machineTranslate(isBangla ? "bn" : "ar", isBangla ? "ar" : "bn", rawWord);
     if (requestId !== activeSearchId) return;
 
-    var directEn = pairAr[0];
-    var directBn = pairAr[1];
-
-    if (!directBn && directEn && !isBadTranslation(directEn, "", rawWord)) {
-        directBn = await getGoogleTranslation("en", "bn", directEn);
-        if (requestId !== activeSearchId) return;
+    if (translated) {
+        resultDiv.innerHTML =
+            '<div style="border:1px dashed #e67e22; border-radius:10px; padding:12px; background:#fffaf2;">' +
+            '<div>' + (isBangla ? arabicSpan(translated, 30) : '<span style="color:#d35400; font-size:24px; font-weight:bold;">' + escapeHtml(translated) + '</span>') + '</div>' +
+            '<div style="font-size:13px; color:#a04000; margin-top:6px;">⚠️ যন্ত্রানুবাদ, যাচাই করা নয়। ভুল হতে পারে, উস্তাদের কাছে মিলিয়ে নিন।</div>' +
+            '</div>' + renderRelated(related);
+    } else {
+        resultDiv.innerHTML = "<div style='color:#c0392b; font-size:16px;'>শব্দটি অভিধানে পাওয়া যায়নি।</div>" + renderRelated(related);
     }
-
-    var hasTanweenOrAl = /[\u064B\u064C\u064D]/.test(rawWord) || rawWord.indexOf("\u0627\u0644") === 0;
-    var endsWithSukun = rawWord.slice(-1) === "\u0652";
-    var firstChar = rawWord.charAt(0);
-    var isAmrAlif = /^[\u0627\u0623\u0625\u0671]/.test(rawWord);
-
-    var posTag = "";
-    var enFromAr = directEn;
-    var bnFromAr = directBn;
-
-    var looksLikeVerb = rawWord.indexOf(" ") === -1 && !hasTanweenOrAl && (
-        (endsWithSukun && (isAmrAlif || firstChar === "\u062A")) ||
-        firstChar === "\u0623" ||
-        firstChar === "\u0646"
-    );
-
-    if (looksLikeVerb) {
-        var pronounPrefix = firstChar === "\u0646" ? "we" : (firstChar === "\u0623" ? "i" : "you");
-        var arPronoun = firstChar === "\u0646" ? "نحن " : (firstChar === "\u0623" ? "أنا " : "أنت ");
-        var verbEn = await getGoogleTranslation("ar", "en", arPronoun + rawWord);
-        if (requestId !== activeSearchId) return;
-
-        var regexPronoun = new RegExp("^" + pronounPrefix + "\\s+", "i");
-        if (verbEn && regexPronoun.test(verbEn)) {
-            posTag = endsWithSukun && (isAmrAlif || firstChar === "\u062A") ? "আদেশসূচক ক্রিয়া (Amr)" : "ক্রিয়া (Verb)";
-            enFromAr = verbEn.replace(regexPronoun, "").trim();
-            var bnSentence = await getGoogleTranslation("en", "bn", verbEn);
-            if (requestId !== activeSearchId) return;
-            bnFromAr = bnSentence.replace(/^(সে|তিনি|আমি|আমরা|তুমি|আপনি|তারা)\s+/g, "").trim();
-        }
-    } else if (hasTanweenOrAl) {
-        posTag = "বিশেষ্য (Noun)";
-    }
-
-    if (isBadTranslation(enFromAr, bnFromAr, rawWord)) {
-        resultDiv.innerHTML = renderPosFilterBar(currentDictPosFilter) +
-            '<div style="color:#d35400; font-size:17px; font-weight:bold; margin-bottom:6px;">এই শব্দের নির্ভুল অর্থ API থেকে পাওয়া যায়নি</div>' +
-            '<div style="font-size:14px; color:#555;">হরকতসহ বা পূর্ণ শব্দ লিখে চেষ্টা করুন, অথবা লোকাল ডিকশনারিতে যুক্ত করুন।</div>';
-        return;
-    }
-
-    var parts = splitMeanings(bnFromAr);
-    var primaryBn = (parts[0] || bnFromAr || enFromAr).trim();
-    var lowerEn = (enFromAr || "").toLowerCase().trim();
-    var isInfinitiveEn = /^to\s+[a-z]+/.test(lowerEn);
-    var isPluralEn = /\b(books|men|women|children|students|teachers|houses|trees|days|words)\b/i.test(lowerEn) ||
-        (enFromAr.indexOf(" ") === -1 && lowerEn.length > 2 && lowerEn.slice(-1) === "s" && lowerEn.slice(-2) !== "ss");
-    var isUncountableEn = /^(milk|water|honey|oil|rice|flour|sugar|salt|blood|air|fire|rain|snow|gold|silver|sand|bread|meat|tea|coffee)$/i.test(lowerEn);
-    var isVerbLikeBn = /(তে|করতে|হতে|যেতে|আসতে|লিখতে|পড়তে|পড়তে|করুন|লিখুন|পড়ুন|পড়ুন|দেখুন|শুনুন|াও|ো)$/.test(primaryBn);
-
-    if (!posTag) {
-        if (isInfinitiveEn || isVerbLikeBn) {
-            posTag = "ক্রিয়া (Verb)";
-        } else {
-            posTag = "বিশেষ্য (Noun)";
-        }
-    }
-
-    var detectedPosType = getEntryPosType({ pos: posTag });
-    if (currentDictPosFilter !== "all" && detectedPosType !== currentDictPosFilter) {
-        resultDiv.innerHTML = renderPosFilterBar(currentDictPosFilter) +
-            '<div style="color:#666; font-size:15px;">এই পদ প্রকরণ (' + currentDictPosFilter + ') অনুযায়ী কোনো ফল পাওয়া যায়নি।</div>';
-        return;
-    }
-
-    if (detectedPosType === "noun" && !isPluralEn && !isUncountableEn && primaryBn && !/^(একটি |এক )/.test(primaryBn)) {
-        primaryBn = "একটি " + primaryBn;
-    } else if (detectedPosType === "verb") {
-        primaryBn = primaryBn.replace(/^এক(টি)?\s+/, "");
-    }
-
-    var arHtml = renderPosFilterBar(currentDictPosFilter);
-    arHtml += '<div style="display: block; margin-bottom: 8px;">প্রধান অর্থ: <span style="color:#d35400; font-size:26px; font-weight:bold;">' + primaryBn + '</span></div>';
-    if (parts.length > 1) {
-        arHtml += '<ul style="margin:6px 0 10px; padding-right:18px; text-align:right; list-style:decimal inside; font-size:16px; color:#2c3e50;">' +
-            parts.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
-    }
-    if (enFromAr) {
-        arHtml += '<div style="display: block; font-size:17px; color:#1e8449; margin-bottom: 5px;">ইংরেজি অর্থ: <strong>' + enFromAr + '</strong></div>';
-    }
-    if (posTag) {
-        arHtml += '<div style="display: block; font-size:15px; color:#555555;">পদ প্রকরণ: <strong>' + posTag + '</strong></div>';
-    }
-    arHtml += '<div style="margin-top:8px; font-size:13px; color:#666;">API থেকে প্রাপ্ত প্রাথমিক অর্থ (যাচাইকৃত নয় — বচন ও রুট লোকাল তালিকায় যুক্ত করলে নির্ভুল দেখাবে)।</div>';
-    resultDiv.innerHTML = arHtml;
 }
 
 // Contact সেকশন খোলা এবং বন্ধ করার ফাংশন
