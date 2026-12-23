@@ -799,6 +799,12 @@ function loadSavedSudokuState() {
         var state = JSON.parse(raw);
         if (!state || !state.solution || state.solution.length !== 9) return false;
 
+        // আগের সেভ করা খেলায় একাধিক সমাধান থাকলে সেটি বাদ দিয়ে নতুন খেলা শুরু হবে
+        var savedPuzzle = state.solution.map(function(row, r) {
+            return row.map(function(v, c) { return state.givenGrid[r][c] ? v : 0; });
+        });
+        if (countSudokuSolutions(savedPuzzle) !== 1) return false;
+
         sdkSolution = state.solution;
         sdkUserGrid = state.userGrid;
         sdkGivenGrid = state.givenGrid;
@@ -966,26 +972,99 @@ function generateValidSudokuBoard() {
     return grid;
 }
 
+// ধাঁধার কয়টি সমাধান আছে গোনে (২টি পেলেই থেমে যায়)
+function countSudokuSolutions(grid) {
+    var g = grid.map(function(row) { return row.slice(); });
+    var rows = Array(9).fill(0), cols = Array(9).fill(0), boxes = Array(9).fill(0);
+
+    for (var r = 0; r < 9; r++) {
+        for (var c = 0; c < 9; c++) {
+            if (!g[r][c]) continue;
+            var bit = 1 << g[r][c];
+            var b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+            if ((rows[r] | cols[c] | boxes[b]) & bit) return 0;
+            rows[r] |= bit;
+            cols[c] |= bit;
+            boxes[b] |= bit;
+        }
+    }
+
+    var found = 0;
+
+    function search() {
+        // যে ফাঁকা ঘরে সম্ভাব্য সংখ্যা সবচেয়ে কম, সেটি আগে ভরি
+        var bestR = -1, bestC = -1, bestMask = 0, bestCount = 10;
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                if (g[r][c]) continue;
+                var mask = 0x3FE & ~(rows[r] | cols[c] | boxes[Math.floor(r / 3) * 3 + Math.floor(c / 3)]);
+                var count = 0;
+                for (var m = mask; m; m &= m - 1) count++;
+                if (count === 0) return;
+                if (count < bestCount) {
+                    bestR = r; bestC = c; bestMask = mask; bestCount = count;
+                }
+            }
+        }
+
+        if (bestR === -1) { found++; return; }
+
+        var box = Math.floor(bestR / 3) * 3 + Math.floor(bestC / 3);
+        for (var n = 1; n <= 9 && found < 2; n++) {
+            var bit = 1 << n;
+            if (!(bestMask & bit)) continue;
+            g[bestR][bestC] = n;
+            rows[bestR] |= bit; cols[bestC] |= bit; boxes[box] |= bit;
+            search();
+            g[bestR][bestC] = 0;
+            rows[bestR] &= ~bit; cols[bestC] &= ~bit; boxes[box] &= ~bit;
+        }
+    }
+
+    search();
+    return found;
+}
+
+// এমনভাবে ঘর ফাঁকা করে, যাতে ধাঁধার সমাধান সবসময় একটিই থাকে
+function makeSudokuPuzzle(solution, blanks) {
+    var best = null, bestRemoved = -1;
+
+    for (var attempt = 0; attempt < 20 && bestRemoved < blanks; attempt++) {
+        var puzzle = solution.map(function(row) { return row.slice(); });
+        var cells = [];
+        for (var i = 0; i < 81; i++) cells.push(i);
+        for (var k = 80; k > 0; k--) {
+            var j = Math.floor(Math.random() * (k + 1));
+            var tmp = cells[k]; cells[k] = cells[j]; cells[j] = tmp;
+        }
+
+        var removed = 0;
+        for (var x = 0; x < 81 && removed < blanks; x++) {
+            var r = Math.floor(cells[x] / 9), c = cells[x] % 9;
+            var value = puzzle[r][c];
+            puzzle[r][c] = 0;
+            if (countSudokuSolutions(puzzle) === 1) removed++;
+            else puzzle[r][c] = value;
+        }
+
+        if (removed > bestRemoved) {
+            best = puzzle;
+            bestRemoved = removed;
+        }
+    }
+
+    return best;
+}
+
 function startNewSudoku() {
     localStorage.removeItem(SUDOKU_STORAGE_KEY);
     var level = document.getElementById('sudoku-level') ? document.getElementById('sudoku-level').value : 'easy';
     var blanks = (level === 'easy') ? 34 : ((level === 'medium') ? 44 : 52);
 
     sdkSolution = generateValidSudokuBoard();
-    sdkUserGrid = sdkSolution.map(function(row) { return row.slice(); });
-    sdkGivenGrid = Array.from({ length: 9 }, function() { return Array(9).fill(true); });
+    sdkUserGrid = makeSudokuPuzzle(sdkSolution, blanks);
+    sdkGivenGrid = sdkUserGrid.map(function(row) { return row.map(function(v) { return v !== 0; }); });
     sdkNotesGrid = Array.from({ length: 9 }, function() { return Array.from({ length: 9 }, function() { return []; }); });
-
-    var removed = 0;
-    while (removed < blanks) {
-        var r = Math.floor(Math.random() * 9);
-        var c = Math.floor(Math.random() * 9);
-        if (sdkUserGrid[r][c] !== 0) {
-            sdkUserGrid[r][c] = 0;
-            sdkGivenGrid[r][c] = false;
-            removed++;
-        }
-    }
 
     sdkSelected = { r: -1, c: -1 };
     sdkMistakes = 0;
