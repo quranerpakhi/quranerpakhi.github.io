@@ -1349,6 +1349,7 @@ function createCustomInstallBanner() {
         'left: 50%',
         'transform: translateX(-50%)',
         'width: 92%',
+        'box-sizing: border-box',
         'max-width: 480px',
         'background: linear-gradient(135deg, #008080, #16a085)',
         'color: #ffffff',
