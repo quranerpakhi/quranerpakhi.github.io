@@ -1080,11 +1080,15 @@ function getBanglaCalendarDate(dateObj) {
         "বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন",
         "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"
     ];
-    var monthDays = [31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 30, 30];
-    var isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
-    if (isLeap) monthDays[10] = 31; // ফাল্গুন ৩১ দিন (লিপ ইয়ার)
+    // ২০১৯ সালের সংশোধন: প্রথম ৬ মাস ৩১ দিন, ফাল্গুন ২৯ দিন, বাকিগুলো ৩০ দিন
+    var monthDays = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 29, 30];
 
     var startYear = (m > 4 || (m === 4 && day >= 14)) ? y : y - 1;
+
+    // ফাল্গুন পড়ে পরের ইংরেজি বছরে, তাই সেই বছরটি লিপ ইয়ার কিনা দেখা হয়
+    var falgunYear = startYear + 1;
+    var isLeap = (falgunYear % 4 === 0 && falgunYear % 100 !== 0) || (falgunYear % 400 === 0);
+    if (isLeap) monthDays[10] = 30; // লিপ ইয়ারে ফাল্গুন ৩০ দিন
     var startDate = new Date(Date.UTC(startYear, 3, 14)); // ১৪ এপ্রিল
     var currentDate = new Date(Date.UTC(y, m - 1, day));
     var diffDays = Math.floor((currentDate - startDate) / 86400000);
