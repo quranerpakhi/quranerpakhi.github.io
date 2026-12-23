@@ -246,6 +246,10 @@ function loadDictionary() {
         .then(function(list) {
             if (!Array.isArray(list)) throw new Error("dictionary.json ঠিক নেই");
             DICT = list;
+            // আগে ফোনে রাখা শিটের শব্দ যোগ করি, তারপর শিট থেকে নতুনটা আনি
+            var saved = readSavedSheet();
+            if (saved) DICT = mergeSheetWords(list, saved);
+            loadSheetWords(list);
             return DICT;
         })
         .catch(function(err) {
@@ -255,6 +259,90 @@ function loadDictionary() {
         });
 
     return dictLoading;
+}
+
+// ===== Google Sheet থেকে শব্দ যোগ ও সংশোধন =====
+var SHEET_CACHE_KEY = "kp_dictionary_sheet_v1";
+
+function readSavedSheet() {
+    try {
+        return localStorage.getItem(SHEET_CACHE_KEY);
+    } catch (e) {
+        return null;
+    }
+}
+
+// শিটের CSV পড়ে মূল তালিকার সাথে মেলায়।
+// কলাম: ধরন, আরবী, বাংলা, একক, বহুবচন, মুযারি, মাসদার, মাযীর অর্থ, স্ত্রীলিঙ্গ, English, উদাহরণ আরবী, উদাহরণ বাংলা, অবস্থা
+function mergeSheetWords(baseList, csvText) {
+    var types = { "বিশেষ্য": "noun", "ক্রিয়া": "verb", "বিশেষণ": "adj", "অন্যান্য": "other" };
+    var units = { "টি": "টি", "একটি": "টি", "জন": "জন", "একজন": "জন", "নাই": "", "-": "" };
+    var typeByName = {};
+    Object.keys(types).forEach(function(name) { typeByName[name.normalize("NFC")] = types[name]; });
+
+    var list = baseList.slice();
+
+    parseCsv(csvText).slice(1).forEach(function(cols) {
+        var c = cols.map(function(x) { return String(x || "").normalize("NFC").trim(); });
+        var type = typeByName[c[0] || ""];
+        var ar = c[1] || "";
+        if (!type || !ar) return;
+
+        var index = list.findIndex(function(e) {
+            return e.type === type && e.ar.normalize("NFC") === ar;
+        });
+
+        if ((c[12] || "") === "বাদ".normalize("NFC")) {
+            if (index !== -1) list.splice(index, 1);
+            return;
+        }
+
+        var entry = {};
+        if (index !== -1) {
+            for (var key in list[index]) entry[key] = list[index][key];
+        }
+        entry.type = type;
+        if (index === -1) entry.ar = ar;
+
+        var meanings = (c[2] || "").split(/[,،\/]+/).map(function(x) { return x.trim(); }).filter(Boolean);
+        if (meanings.length) entry.bn = meanings;
+        if (!entry.bn) return;                       // নতুন শব্দে বাংলা অর্থ না থাকলে বাদ
+
+        if (Object.prototype.hasOwnProperty.call(units, c[3] || "")) entry.unit = units[c[3]];
+        ["plural", "mudari", "masdar", "past", "female", "en"].forEach(function(field, i) {
+            if (c[4 + i]) entry[field] = c[4 + i];
+        });
+        if (c[10]) entry.example = { ar: c[10], bn: c[11] || "" };
+
+        if (index === -1) list.push(entry);
+        else list[index] = entry;
+    });
+
+    return list;
+}
+
+async function loadSheetWords(baseList) {
+    try {
+        var config = await (await fetch('data/data.json')).json();
+        var url = String(config.dictionary_sheet_csv || "").trim();
+        if (url.indexOf("https://docs.google.com/") !== 0) return;
+
+        var res = await fetch(url);
+        var text = await res.text();
+        // অফলাইন বা ভুল লিংক হলে CSV-এর বদলে অন্য কিছু আসে
+        var first = text.replace(/^\uFEFF/, "").charAt(0);
+        if (!res.ok || first === "{" || first === "<") return;
+
+        DICT = mergeSheetWords(baseList, text);
+        try {
+            localStorage.setItem(SHEET_CACHE_KEY, text);
+        } catch (e) {}
+
+        var input = document.getElementById('arabic-input');
+        if (input && input.value.trim()) searchArabicWord();
+    } catch (err) {
+        console.log("Dictionary sheet load error:", err);
+    }
 }
 
 // আরবী থেকে হরকত ও অদৃশ্য চিহ্ন বাদ দিয়ে মিলানোর উপযোগী করা
@@ -423,12 +511,12 @@ function renderEntry(e, matched) {
 
     if (e.type === "verb") {
         if (field === "ar") {
-            meaning = e.past;                       // মাযী লিখলে অতীতের অর্থ
-        } else if (field === "mudari") {
+            meaning = e.past || e.bn.join(", ");    // মাযী লিখলে অতীতের অর্থ
+        } else if (field === "mudari" && e.mudari) {
             headword = e.mudari;
             meaning = e.bn[0] + " (বর্তমান/ভবিষ্যৎ কাল)";
         } else {
-            headword = e.masdar;                    // বাংলা বা মাসদার লিখলে মাসদার
+            headword = e.masdar || e.ar;            // বাংলা বা মাসদার লিখলে মাসদার
             meaning = e.bn.join(", ");
         }
     } else if (field === "plural") {
@@ -448,9 +536,9 @@ function renderEntry(e, matched) {
     }
 
     if (e.type === "verb") {
-        html += infoRow("মাসদার", arabicSpan(e.masdar));
-        html += infoRow("মাযী (অতীত)", arabicSpan(e.ar) + " — " + escapeHtml(e.past));
-        html += infoRow("মুযারি (বর্তমান/ভবিষ্যৎ)", arabicSpan(e.mudari));
+        if (e.masdar) html += infoRow("মাসদার", arabicSpan(e.masdar));
+        html += infoRow("মাযী (অতীত)", arabicSpan(e.ar) + (e.past ? " — " + escapeHtml(e.past) : ""));
+        if (e.mudari) html += infoRow("মুযারি (বর্তমান/ভবিষ্যৎ)", arabicSpan(e.mudari));
         html += '<button type="button" class="dict-sarf-btn" data-verb="' + escapeHtml(e.ar) +
             '" style="margin-top:8px; padding:6px 16px; border-radius:16px; border:none; background:#8e44ad; color:#fff; cursor:pointer; font-weight:600;">🔄 সরফ টেবিল দেখুন</button>';
     }
