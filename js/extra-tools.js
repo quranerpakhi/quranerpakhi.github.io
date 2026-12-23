@@ -405,7 +405,7 @@ function handleOrientation(event) {
         if (ring) ring.classList.add('aligned');
         if (badge) {
             badge.classList.add('aligned');
-            badge.innerText = "✓ মাশাআল্লাহ! আপনি এখন সঠিক কিবলামুখী আছেন";
+            badge.innerText = "✓ আপনার ফোনের মাথা এখন কিবলার দিকে";
         }
         if (!qiblaVibrated && navigator.vibrate) {
             navigator.vibrate(100);
@@ -415,7 +415,7 @@ function handleOrientation(event) {
         if (ring) ring.classList.remove('aligned');
         if (badge) {
             badge.classList.remove('aligned');
-            badge.innerText = "ফোনটি ঘুরিয়ে কাবা আইকনকে ওপরের তীরের সাথে মেলান";
+            badge.innerText = "🕋 কাবা আইকনের তীর সবসময় কিবলার দিক নির্দেশ করছে";
         }
         qiblaVibrated = false;
     }
