@@ -272,7 +272,7 @@ function startCompassListener() {
         clearTimeout(qiblaSensorTimer);
         qiblaSensorTimer = setTimeout(function() {
             if (qiblaSmoothHeading === null) {
-                setQiblaStatus("ℹ️ কম্পাস সেন্সর পাওয়া যায়নি বা এই ব্রাউজারে সমর্থিত নয়। তীরটি উত্তরকে ওপরে ধরে কিবলার দিক দেখাচ্ছে।");
+            setQiblaStatus("ℹ️ কম্পাস সেন্সর পাওয়া যায়নি বা এই ব্রাউজারে সমর্থিত নয়। ছবিতে ওপরের দিককে উত্তর ধরে কিবলার দিক দেখানো হয়েছে।");
             }
         }, 3000);
     };
