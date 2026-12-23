@@ -156,6 +156,13 @@ function closeAllSections(exceptId) {
         'sudoku-section'
     ];
 
+    // সুডোকু বন্ধ হলে খেলা সেভ করে টাইমার থামাই
+    var sudoku = document.getElementById('sudoku-section');
+    if (exceptId !== 'sudoku-section' && sudoku && sudoku.style.display === 'block' && typeof saveSudokuState === 'function') {
+        saveSudokuState();
+        clearInterval(sdkTimerInt);
+    }
+
     allSectionIds.forEach(function(id) {
         if (id !== exceptId) {
             var el = document.getElementById(id);
