@@ -902,11 +902,14 @@ iframe[style*="z-index: 2147483645"] {
     align-items: center;
     gap: 8px;
     margin-bottom: 18px;
+    flex-wrap: nowrap;
 }
 
 .timer-inputs input {
-    width: 105px;
-    padding: 8px 12px;
+    width: 80px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 10px;
     border-radius: 50px;
     border: 2px solid #555555;
     background: #111111;
@@ -914,6 +917,23 @@ iframe[style*="z-index: 2147483645"] {
     font-size: 15px;
     text-align: center;
     outline: none;
+    -moz-appearance: textfield;
+}
+
+.timer-inputs input::-webkit-outer-spin-button,
+.timer-inputs input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Set বাটন: ইনপুটের সমান উচ্চতা, এক লাইনে */
+.timer-inputs .timer-set-btn {
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 22px;
+    font-size: 15px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .timer-inputs input:focus {
@@ -987,6 +1007,12 @@ iframe[style*="z-index: 2147483645"] {
     .sw-pill-btn {
         padding: 9px 20px;
         font-size: 15px;
+    }
+        .timer-inputs input {
+        width: 72px;
+    }
+    .timer-inputs .timer-set-btn {
+        padding: 0 18px;
     }
 }
 
