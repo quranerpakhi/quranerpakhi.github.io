@@ -1067,12 +1067,12 @@ function switchSwMode(mode) {
     if (mode === 'stopwatch') {
         if (tabSw) tabSw.classList.add('active');
         if (tabTm) tabTm.classList.remove('active');
-        if (timerSetup) timerSetup.style.display = 'none';
+        if (timerSetup) timerSetup.style.visibility = 'hidden';
         if (lapBtn) lapBtn.style.display = 'inline-block';
     } else {
         if (tabTm) tabTm.classList.add('active');
         if (tabSw) tabSw.classList.remove('active');
-        if (timerSetup) timerSetup.style.display = 'flex';
+        if (timerSetup) timerSetup.style.visibility = 'visible';
         if (lapBtn) lapBtn.style.display = 'none';
     }
 }
