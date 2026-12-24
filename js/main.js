@@ -1174,28 +1174,47 @@ function recordLap() {
     lapList.insertBefore(row, lapList.firstChild);
 }
 
-// টাইমার শেষ হলে অ্যালার্ম বিপ সাউন্ড বাজানোর ফাংশন
+// টাইমার শেষ হলে অ্যালার্ম বিপ (প্রায় ১০ সেকেন্ড, থামানো যায়)
+var alarmCtx = null;
+var alarmTimer = null;
+
+function stopAlarmBeep() {
+    if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+    if (alarmCtx) {
+        try { alarmCtx.close(); } catch (e) {}
+        alarmCtx = null;
+    }
+}
+
 function playAlarmBeep() {
+    stopAlarmBeep();
     try {
         var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        var ctx = new AudioCtx();
-        var count = 0;
-        var beepTimer = setInterval(function() {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, ctx.currentTime);
-            gain.gain.setValueAtTime(0.3, ctx.currentTime);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.25);
+        alarmCtx = new AudioCtx();
+        var ctx = alarmCtx;
+        var step = 0;
+        var TOTAL_STEPS = 24;          // ২৪ ধাপ × ০.৪৫ সেকেন্ড ≈ ১০.৮ সেকেন্ড
 
-            count++;
-            if (count >= 5) clearInterval(beepTimer);
-        }, 400);
+        alarmTimer = setInterval(function() {
+            // প্রতি ৪ ধাপের ৩টায় বিপ, ১টা বিরতি
+            if (step % 4 !== 3) {
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                gain.gain.setValueAtTime(0.35, ctx.currentTime);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.25);
+            }
+            if (navigator.vibrate && step % 4 !== 3) navigator.vibrate(200);
+
+            step++;
+            if (step >= TOTAL_STEPS) stopAlarmBeep();
+        }, 450);
     } catch (e) {
-        alert("⏰ সময় শেষ হয়েছে!");
+        alert("⏰ সময় শেষ হয়েছে!");
     }
 }
 // ===== অ্যান্ড্রয়েড/ব্রাউজারের Back বাটনে খোলা সেকশন বন্ধ করা =====
