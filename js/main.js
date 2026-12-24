@@ -1103,6 +1103,7 @@ function setTimerDuration() {
 }
 
 function startPauseSw() {
+    stopAlarmBeep();
     var startBtn = document.getElementById('sw-start-btn');
 
     if (!swRunning) {
