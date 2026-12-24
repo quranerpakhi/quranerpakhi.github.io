@@ -152,11 +152,11 @@
                 <div id="sw-ms" class="sw-ms-text">.00</div>
             </div>
 
-            <div id="timer-setup-area" class="timer-inputs" style="display: none;">
-                <input type="number" id="timer-min-input" min="0" max="999" placeholder="মিনিট (Min)">
+            <div id="timer-setup-area" class="timer-inputs" style="visibility: hidden;">
+                <input type="number" id="timer-min-input" min="0" max="999" placeholder="Min">
                 <span>:</span>
-                <input type="number" id="timer-sec-input" min="0" max="59" placeholder="সেকেন্ড (Sec)">
-                <button onclick="setTimerDuration()" class="sw-pill-btn">সেট করুন</button>
+                <input type="number" id="timer-sec-input" min="0" max="59" placeholder="Sec">
+                <button onclick="setTimerDuration()" class="sw-pill-btn timer-set-btn">Set</button>
             </div>
 
             <div class="sw-controls">
