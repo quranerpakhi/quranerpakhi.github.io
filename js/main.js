@@ -1147,6 +1147,7 @@ function startPauseSw() {
 }
 
 function resetSw() {
+    stopAlarmBeep();
     swRunning = false;
     clearInterval(swInterval);
     swElapsedMs = 0;
