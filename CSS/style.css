@@ -1645,3 +1645,12 @@ iframe[style*="z-index: 2147483645"] {
 .opt-btn.link-unavailable {
     opacity: 0.6;
 }
+/* পূর্ণ-স্ক্রিন টুল মোড: মেনু ও শিরোনাম লুকিয়ে শুধু খোলা টুল দেখায় */
+body.kp-focus #home {
+    display: none;
+}
+
+body.kp-focus .dictionary-container {
+    min-height: calc(100vh - 150px);
+    min-height: calc(100dvh - 150px);
+}
