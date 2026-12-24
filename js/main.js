@@ -1206,6 +1206,9 @@ var KP_SECTION_IDS = [
 ];
 var kpPrevOpenId = null;
 
+// যেসব টুল খুললে মেনু লুকিয়ে পুরো স্ক্রিনে দেখাবে (নতুন টুল যোগ/বাদ দিতে এই তালিকা বদলান)
+var KP_FOCUS_SECTIONS = ['stopwatch-section', 'qibla-section', 'sudoku-section', 'prayer-section', 'quiz-section'];
+
 function kpGetOpenSectionId() {
     for (var i = 0; i < KP_SECTION_IDS.length; i++) {
         var el = document.getElementById(KP_SECTION_IDS[i]);
@@ -1231,9 +1234,17 @@ function kpSyncSectionHistory() {
         history.back();
     }
 
+        // পূর্ণ-স্ক্রিন টুল: মেনু লুকিয়ে শুধু টুলটি দেখায়
+    var focusOn = !!openId && KP_FOCUS_SECTIONS.indexOf(openId) !== -1;
+    document.body.classList.toggle('kp-focus', focusOn);
+
     if (openId && openId !== kpPrevOpenId) {
-        var el = document.getElementById(openId);
-        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (focusOn) {
+            window.scrollTo(0, 0);
+        } else {
+            var el = document.getElementById(openId);
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }
     kpPrevOpenId = openId;
 }
