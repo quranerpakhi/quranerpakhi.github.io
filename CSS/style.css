@@ -1756,8 +1756,8 @@ body.kp-focus #quran-section {
 body.kp-focus #quran-section .quran-box {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 205px);
-    height: calc(100dvh - 205px);
+    height: calc(100vh - 160px);
+    height: calc(100dvh - 160px);
     padding: 10px;
     box-sizing: border-box;
 }
