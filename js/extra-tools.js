@@ -1315,7 +1315,14 @@ function checkSudokuWin() {
     var m = Math.floor(sdkSeconds / 60);
     var s = sdkSeconds % 60;
     var timeStr = (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
-
+    var levelEl = document.getElementById('sudoku-level');
+    var level = levelEl ? levelEl.value : 'easy';
+    var prevBest = getSudokuBest()[level];
+    var isRecord = recordSudokuBest(level, sdkSeconds);
+    renderSudokuBest();
+    var recordHtml = isRecord
+        ? '<p style="margin:8px 0 0 0; font-size:17px; font-weight:bold; color:#f1c40f;">🏆 নতুন রেকর্ড!</p>'
+        : '<p style="margin:8px 0 0 0; font-size:14px;">সেরা সময়: <strong>' + formatSdkTime(prevBest) + '</strong></p>';
     document.getElementById('sudoku-message-box').innerHTML =
         '<div style="background: linear-gradient(135deg, #008080, #16a085); color:#ffffff; padding:18px; border-radius:12px; margin-top:12px; border:3px solid #f1c40f;">' +
         '<h3 style="margin:0 0 6px 0; color:#ffffff;">🎉 মাশাআল্লাহ! সুডোকু সমাধান সম্পন্ন!</h3>' +
