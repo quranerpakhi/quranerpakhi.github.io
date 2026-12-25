@@ -1339,7 +1339,7 @@ var KP_SECTION_IDS = [
 var kpPrevOpenId = null;
 
 // যেসব টুল খুললে মেনু লুকিয়ে পুরো স্ক্রিনে দেখাবে (নতুন টুল যোগ/বাদ দিতে এই তালিকা বদলান)
-var KP_FOCUS_SECTIONS = ['stopwatch-section', 'qibla-section', 'sudoku-section', 'prayer-section', 'quiz-section'];
+var KP_FOCUS_SECTIONS = ['stopwatch-section', 'qibla-section', 'sudoku-section', 'prayer-section', 'quiz-section', 'quran-section'];
 
 function kpGetOpenSectionId() {
     for (var i = 0; i < KP_SECTION_IDS.length; i++) {
