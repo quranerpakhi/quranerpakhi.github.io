@@ -797,7 +797,11 @@ function formatSdkDigit(n) {
 }
 
 function saveSudokuState() {
-    if (sdkGameOver || sdkSolution.length === 0) {
+    // খেলা এখনো লোড না হলে কিছু করব না, আগের সেভ করা খেলা মুছব না
+    if (sdkSolution.length === 0) return;
+
+    // শুধু শেষ হয়ে যাওয়া (জয় বা ৩ ভুল) খেলার সেভ মুছব
+    if (sdkGameOver) {
         localStorage.removeItem(SUDOKU_STORAGE_KEY);
         return;
     }
