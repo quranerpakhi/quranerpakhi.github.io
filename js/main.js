@@ -1075,6 +1075,7 @@ function switchSwMode(mode) {
         if (tabTm) tabTm.classList.add('active');
         if (tabSw) tabSw.classList.remove('active');
         if (timerSetup) timerSetup.style.visibility = 'visible';
+        if (intervalArea) intervalArea.style.visibility = 'visible';
         if (lapBtn) lapBtn.style.display = 'none';
     }
 }
