@@ -1145,6 +1145,7 @@ function startPauseSw() {
                     swRunning = false;
                     if (startBtn) startBtn.innerText = "Start";
                     playAlarmBeep();
+                    kpWakeLockOff();
                 } else {
                     updateSwDisplay(timerRemainingMs);
                 }
