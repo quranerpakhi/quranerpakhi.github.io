@@ -1050,7 +1050,7 @@ function readTimerInterval() {
     var el = document.getElementById('timer-interval-input');
     var v = parseFloat(el ? el.value : 0) || 0;
     timerIntervalMs = v * 60000;
-    if (timerIntervalMs < 5000 || timerIntervalMs >= timerTotalMs) timerIntervalMs = 0;
+    if (timerIntervalMs < 10000 || timerIntervalMs >= timerTotalMs) timerIntervalMs = 0;
 }
 
 // Start বাটনের ট্যাপের সময়ই অডিও চালু করা, যাতে পরে নিজে নিজে বাজতে পারে
@@ -1063,23 +1063,30 @@ function kpPrepareAudio() {
     } catch (e) {}
 }
 
-// প্রতি ইন্টারভালের ছোট দুই-টোন বিপ + ভাইব্রেশন
+// প্রতি ইন্টারভালের ছোট বিপ: নরম ঘণ্টার সুর, প্রায় ৫ সেকেন্ড (অ্যালার্ম থেকে আলাদা)
 function playIntervalBeep() {
-    if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+    if (navigator.vibrate) navigator.vibrate([500, 500, 500, 500, 500, 500, 500, 500, 500]);
     if (!kpBeepCtx) return;
     try {
         if (kpBeepCtx.state === 'suspended') kpBeepCtx.resume();
-        for (var i = 0; i < 2; i++) {
-            var t = kpBeepCtx.currentTime + i * 0.3;
-            var osc = kpBeepCtx.createOscillator();
-            var gain = kpBeepCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(660, t);
-            gain.gain.setValueAtTime(0.4, t);
-            osc.connect(gain);
-            gain.connect(kpBeepCtx.destination);
-            osc.start(t);
-            osc.stop(t + 0.18);
+        var notes = [523, 659, 784];         // C, E, G — উপরের দিকে ওঠা সুর
+        var start = kpBeepCtx.currentTime;
+        for (var round = 0; round < 4; round++) {          // ৪ বার × ১.২৫ সেকেন্ড = ৫ সেকেন্ড
+            for (var n = 0; n < notes.length; n++) {
+                var t = start + round * 1.25 + n * 0.32;
+                var osc = kpBeepCtx.createOscillator();
+                var gain = kpBeepCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(notes[n], t);
+                // ঘণ্টার মতো: হঠাৎ শুরু, ধীরে মিলিয়ে যাওয়া
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+                osc.connect(gain);
+                gain.connect(kpBeepCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.65);
+            }
         }
     } catch (e) {}
 }
