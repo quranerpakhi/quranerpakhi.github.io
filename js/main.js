@@ -1063,29 +1063,40 @@ function kpPrepareAudio() {
     } catch (e) {}
 }
 
-// প্রতি ইন্টারভালের ছোট বিপ: নরম ঘণ্টার সুর, প্রায় ৫ সেকেন্ড (অ্যালার্ম থেকে আলাদা)
+// প্রতি ইন্টারভালের ছোট বিপ: জোরালো "ডিং-ডং" ঘণ্টা, প্রায় ৫ সেকেন্ড (শেষের অ্যালার্ম থেকে আলাদা)
 function playIntervalBeep() {
     if (navigator.vibrate) navigator.vibrate([500, 500, 500, 500, 500, 500, 500, 500, 500]);
     if (!kpBeepCtx) return;
     try {
         if (kpBeepCtx.state === 'suspended') kpBeepCtx.resume();
-        var notes = [523, 659, 784];         // C, E, G — উপরের দিকে ওঠা সুর
-        var start = kpBeepCtx.currentTime;
-        for (var round = 0; round < 4; round++) {          // ৪ বার × ১.২৫ সেকেন্ড = ৫ সেকেন্ড
-            for (var n = 0; n < notes.length; n++) {
-                var t = start + round * 1.25 + n * 0.32;
-                var osc = kpBeepCtx.createOscillator();
-                var gain = kpBeepCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(notes[n], t);
-                // ঘণ্টার মতো: হঠাৎ শুরু, ধীরে মিলিয়ে যাওয়া
-                gain.gain.setValueAtTime(0.0001, t);
-                gain.gain.exponentialRampToValueAtTime(0.9, t + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-                osc.connect(gain);
-                gain.connect(kpBeepCtx.destination);
-                osc.start(t);
-                osc.stop(t + 0.65);
+
+        var ctx = kpBeepCtx;
+        // কম্প্রেসর: শব্দ জোরালো ও পরিষ্কার রাখে
+        var comp = ctx.createDynamicsCompressor();
+        comp.connect(ctx.destination);
+
+        var start = ctx.currentTime + 0.05;
+        var freqs = [880, 659];              // ডিং (উঁচু) → ডং (নিচু)
+        var ROUNDS = 5;                      // ৫ বার × ১ সেকেন্ড = ৫ সেকেন্ড
+
+        for (var round = 0; round < ROUNDS; round++) {
+            for (var n = 0; n < freqs.length; n++) {
+                var t = start + round * 1.0 + n * 0.4;
+                // ঘণ্টার মতো শব্দের জন্য মূল সুর + উপসুর (partial) একসাথে
+                [1, 2.76].forEach(function(mult, idx) {
+                    var osc = ctx.createOscillator();
+                    var gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freqs[n] * mult, t);
+                    var peak = idx === 0 ? 1.0 : 0.45;
+                    gain.gain.setValueAtTime(0.0001, t);
+                    gain.gain.exponentialRampToValueAtTime(peak, t + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+                    osc.connect(gain);
+                    gain.connect(comp);
+                    osc.start(t);
+                    osc.stop(t + 0.75);
+                });
             }
         }
     } catch (e) {}
@@ -1204,11 +1215,11 @@ function startPauseSw() {
         if (swMode === 'timer') {
             kpPrepareAudio();
             readTimerInterval();
-                var ivEl = document.getElementById('timer-interval-input');
+            var ivEl = document.getElementById('timer-interval-input');
             if (ivEl && ivEl.value !== '' && !timerIntervalMs) {
-                showToast('⚠️ ইন্টারভাল বন্ধ: ১০ সেকেন্ডের কম, অথবা মোট সময়ের সমান/বেশি।');
+                showToast('⚠️ ইন্টারভাল বন্ধ: ১০ সেকেন্ডের কম, অথবা মোট সময়ের সমান/বেশি। (মিনিটে লিখুন, যেমন ০.১৭ = ১০ সেকেন্ড)');
             } else if (timerIntervalMs) {
-                showToast('🔔 প্রতি ' + (timerIntervalMs / 1000) + ' সেকেন্ড পরপর বিপ বাজবে');
+                showToast('🔔 প্রতি ' + Math.round(timerIntervalMs / 1000) + ' সেকেন্ড পরপর বিপ বাজবে');
             }
             kpWakeLockOn();
         }
