@@ -968,6 +968,7 @@ function toggleSudoku() {
     } else {
         closeOtherBoxes('sudoku-section');
         sec.style.display = 'block';
+        renderSudokuBest();
         sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (sdkSolution.length === 0) {
             if (!loadSavedSudokuState()) {
