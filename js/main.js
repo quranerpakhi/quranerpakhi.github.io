@@ -1155,6 +1155,7 @@ function startPauseSw() {
     } else {
         swRunning = false;
         clearInterval(swInterval);
+        kpWakeLockOff();
         if (startBtn) startBtn.innerText = "Continue";
     }
 }
@@ -1165,6 +1166,9 @@ function resetSw() {
     clearInterval(swInterval);
     swElapsedMs = 0;
     timerRemainingMs = 0;
+    timerTotalMs = 0;
+    timerIntervalCount = 0;
+    kpWakeLockOff();
     lapCounter = 0;
     updateSwDisplay(0);
     var startBtn = document.getElementById('sw-start-btn');
