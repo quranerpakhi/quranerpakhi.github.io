@@ -1119,6 +1119,11 @@ function startPauseSw() {
                 return;
             }
         }
+        if (swMode === 'timer') {
+            kpPrepareAudio();
+            readTimerInterval();
+            kpWakeLockOn();
+        }
         swRunning = true;
         if (startBtn) startBtn.innerText = "Pause";
         swLastTick = Date.now();
