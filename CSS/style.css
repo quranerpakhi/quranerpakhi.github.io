@@ -998,25 +998,30 @@ iframe[style*="z-index: 2147483645"] {
 @media (max-width: 600px) {
     .sw-black-box {
         padding: 16px 14px;
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 235px);
+        min-height: calc(100dvh - 235px);
     }
     .sw-top-bar {
         margin-bottom: 6px;
     }
     .sw-display-area {
+        flex: 1;
         padding: 6px 0 10px;
     }
     .sw-big-digits {
         flex-direction: row;
-        font-size: 23vw;
+        font-size: min(28vw, 20vh);
         gap: 4px;
         letter-spacing: -1px;
     }
     .sw-colon {
         display: inline;
-        font-size: 15vw;
+        font-size: min(18vw, 13vh);
     }
     .sw-ms-text {
-        font-size: 26px;
+        font-size: 30px;
         margin-top: 4px;
     }
     .sw-pill-btn {
@@ -1038,11 +1043,12 @@ iframe[style*="z-index: 2147483645"] {
         padding: 0 18px;
     }
     .sw-controls {
-        margin-top: 8px;
+        margin-top: 12px;
     }
     .sw-laps-container {
-        margin-top: 10px;
+        margin-top: 12px;
         max-height: 110px;
+        flex-shrink: 0;
     }
 }
 
