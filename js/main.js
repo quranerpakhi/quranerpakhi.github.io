@@ -1039,7 +1039,82 @@ var swElapsedMs = 0;
 var timerRemainingMs = 0;
 var swLastTick = 0;
 var lapCounter = 0;
+var timerTotalMs = 0;
+var timerIntervalMs = 0;
+var timerIntervalCount = 0;
+var kpBeepCtx = null;
+var kpWakeLock = null;
 
+// ইন্টারভাল বিপের ঘর থেকে মান পড়া (০ = বন্ধ)
+function readTimerInterval() {
+    var el = document.getElementById('timer-interval-input');
+    var v = parseFloat(el ? el.value : 0) || 0;
+    timerIntervalMs = v * 60000;
+    if (timerIntervalMs < 5000 || timerIntervalMs >= timerTotalMs) timerIntervalMs = 0;
+}
+
+// Start বাটনের ট্যাপের সময়ই অডিও চালু করা, যাতে পরে নিজে নিজে বাজতে পারে
+function kpPrepareAudio() {
+    try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!kpBeepCtx) kpBeepCtx = new AC();
+        if (kpBeepCtx.state === 'suspended') kpBeepCtx.resume();
+    } catch (e) {}
+}
+
+// প্রতি ইন্টারভালের ছোট দুই-টোন বিপ + ভাইব্রেশন
+function playIntervalBeep() {
+    if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+    if (!kpBeepCtx) return;
+    try {
+        if (kpBeepCtx.state === 'suspended') kpBeepCtx.resume();
+        for (var i = 0; i < 2; i++) {
+            var t = kpBeepCtx.currentTime + i * 0.3;
+            var osc = kpBeepCtx.createOscillator();
+            var gain = kpBeepCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, t);
+            gain.gain.setValueAtTime(0.4, t);
+            osc.connect(gain);
+            gain.connect(kpBeepCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.18);
+        }
+    } catch (e) {}
+}
+
+// প্রতি টিকে দেখা: নতুন ইন্টারভাল পার হলে বিপ
+function checkIntervalBeep() {
+    if (!timerIntervalMs) return;
+    var elapsed = timerTotalMs - timerRemainingMs;
+    var idx = Math.floor(elapsed / timerIntervalMs);
+    if (idx > timerIntervalCount) {
+        timerIntervalCount = idx;
+        playIntervalBeep();
+    }
+}
+
+// টাইমার চলার সময় স্ক্রিন জাগিয়ে রাখা
+function kpWakeLockOn() {
+    try {
+        if (navigator.wakeLock && !kpWakeLock) {
+            navigator.wakeLock.request('screen').then(function(lock) {
+                kpWakeLock = lock;
+                lock.addEventListener('release', function() { kpWakeLock = null; });
+            }).catch(function() {});
+        }
+    } catch (e) {}
+}
+function kpWakeLockOff() {
+    if (kpWakeLock) {
+        try { kpWakeLock.release(); } catch (e) {}
+        kpWakeLock = null;
+    }
+}
+document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible' && swRunning && swMode === 'timer') kpWakeLockOn();
+});
 function toggleStopwatch() {
     var swSection = document.getElementById('stopwatch-section');
     if (!swSection) return;
