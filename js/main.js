@@ -1063,41 +1063,37 @@ function kpPrepareAudio() {
     } catch (e) {}
 }
 
-// প্রতি ইন্টারভালের ছোট বিপ: জোরালো "ডিং-ডং" ঘণ্টা, প্রায় ৫ সেকেন্ড (শেষের অ্যালার্ম থেকে আলাদা)
+// প্রতি ইন্টারভালের ছোট বিপ: টিভির সেন্সর বিপের মতো ১০০০ Hz টোন, প্রায় ৫ সেকেন্ড
+// (শেষের অ্যালার্ম থেকে আলাদা: ওটা কড়া ছোট ছোট বিপ, এটা লম্বা পরিষ্কার "বি-ই-ই-প")
 function playIntervalBeep() {
-    if (navigator.vibrate) navigator.vibrate([500, 500, 500, 500, 500, 500, 500, 500, 500]);
+    if (navigator.vibrate) navigator.vibrate([800, 200, 800, 200, 800, 200, 800, 200, 800]);
     if (!kpBeepCtx) return;
     try {
         if (kpBeepCtx.state === 'suspended') kpBeepCtx.resume();
 
         var ctx = kpBeepCtx;
-        // কম্প্রেসর: শব্দ জোরালো ও পরিষ্কার রাখে
-        var comp = ctx.createDynamicsCompressor();
-        comp.connect(ctx.destination);
+        var FREQ = 1000;      // সেন্সর বিপের পরিচিত ফ্রিকোয়েন্সি
+        var BEEPS = 5;        // কয়টা লম্বা বিপ
+        var ON = 0.8;         // প্রতিটি বিপ কত সেকেন্ড বাজবে
+        var GAP = 0.2;        // দুই বিপের মাঝে বিরতি
+        var VOLUME = 0.7;     // ০ থেকে ১
 
         var start = ctx.currentTime + 0.05;
-        var freqs = [880, 659];              // ডিং (উঁচু) → ডং (নিচু)
-        var ROUNDS = 5;                      // ৫ বার × ১ সেকেন্ড = ৫ সেকেন্ড
-
-        for (var round = 0; round < ROUNDS; round++) {
-            for (var n = 0; n < freqs.length; n++) {
-                var t = start + round * 1.0 + n * 0.4;
-                // ঘণ্টার মতো শব্দের জন্য মূল সুর + উপসুর (partial) একসাথে
-                [1, 2.76].forEach(function(mult, idx) {
-                    var osc = ctx.createOscillator();
-                    var gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(freqs[n] * mult, t);
-                    var peak = idx === 0 ? 1.0 : 0.45;
-                    gain.gain.setValueAtTime(0.0001, t);
-                    gain.gain.exponentialRampToValueAtTime(peak, t + 0.015);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-                    osc.connect(gain);
-                    gain.connect(comp);
-                    osc.start(t);
-                    osc.stop(t + 0.75);
-                });
-            }
+        for (var i = 0; i < BEEPS; i++) {
+            var t = start + i * (ON + GAP);
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(FREQ, t);
+            // শুরু-শেষে সামান্য ঢাল, যাতে "টক" শব্দ না হয়
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(VOLUME, t + 0.01);
+            gain.gain.setValueAtTime(VOLUME, t + ON - 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + ON);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + ON + 0.02);
         }
     } catch (e) {}
 }
