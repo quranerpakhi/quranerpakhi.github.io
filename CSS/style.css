@@ -996,23 +996,53 @@ iframe[style*="z-index: 2147483645"] {
 }
 
 @media (max-width: 600px) {
+    .sw-black-box {
+        padding: 16px 14px;
+    }
+    .sw-top-bar {
+        margin-bottom: 6px;
+    }
+    .sw-display-area {
+        padding: 6px 0 10px;
+    }
     .sw-big-digits {
-        flex-direction: column;
-        font-size: 125px;
-        gap: 0;
+        flex-direction: row;
+        font-size: 23vw;
+        gap: 4px;
+        letter-spacing: -1px;
     }
     .sw-colon {
-        display: none;
+        display: inline;
+        font-size: 15vw;
+    }
+    .sw-ms-text {
+        font-size: 26px;
+        margin-top: 4px;
     }
     .sw-pill-btn {
         padding: 9px 20px;
         font-size: 15px;
     }
-        .timer-inputs input {
+    .timer-inputs {
+        margin-bottom: 12px;
+    }
+    .timer-inputs span {
+        font-family: Roboto, "Segoe UI", sans-serif;
+        font-size: 15px;
+        white-space: nowrap;
+    }
+    .timer-inputs input {
         width: 72px;
     }
     .timer-inputs .timer-set-btn {
         padding: 0 18px;
+    }
+    .sw-controls {
+        margin-top: 8px;
+    }
+    .sw-laps-container {
+        margin-top: 10px;
+        max-height: 110px;
     }
 }
 
