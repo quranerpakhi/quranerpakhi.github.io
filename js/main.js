@@ -1148,6 +1148,7 @@ function startPauseSw() {
                     kpWakeLockOff();
                 } else {
                     updateSwDisplay(timerRemainingMs);
+                    checkIntervalBeep();
                 }
             }
         }, 30);
