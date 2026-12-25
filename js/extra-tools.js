@@ -790,7 +790,44 @@ var sdkPaused = false;
 
 var ARABIC_DIGITS = ["", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 var SUDOKU_STORAGE_KEY = "quraner_pakhi_sudoku_save_v1";
+var SUDOKU_BEST_KEY = "quraner_pakhi_sudoku_best_v1";
 
+function getSudokuBest() {
+    try {
+        return JSON.parse(localStorage.getItem(SUDOKU_BEST_KEY)) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function formatSdkTime(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+}
+
+// সেরা সময়ের সারি দেখানো
+function renderSudokuBest() {
+    var el = document.getElementById('sudoku-best-bar');
+    if (!el) return;
+    var best = getSudokuBest();
+    function t(level) { return best[level] ? formatSdkTime(best[level]) : "--:--"; }
+    el.innerHTML = '🏆 সেরা সময়: সহজ <strong>' + t('easy') + '</strong> | মাঝারি <strong>' +
+        t('medium') + '</strong> | কঠিন <strong>' + t('hard') + '</strong>';
+}
+
+// জিতলে সময় রেকর্ড করা; নতুন রেকর্ড হলে true ফেরত দেয়
+function recordSudokuBest(level, seconds) {
+    var best = getSudokuBest();
+    var isRecord = !best[level] || seconds < best[level];
+    if (isRecord) {
+        best[level] = seconds;
+        try {
+            localStorage.setItem(SUDOKU_BEST_KEY, JSON.stringify(best));
+        } catch (e) {}
+    }
+    return isRecord;
+}
 function formatSdkDigit(n) {
     if (!n || n === 0) return "";
     return sdkUseArabic ? ARABIC_DIGITS[n] : n.toString();
