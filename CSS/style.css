@@ -1716,3 +1716,69 @@ body.kp-focus .dictionary-container {
     min-height: calc(100vh - 150px);
     min-height: calc(100dvh - 150px);
 }
+/* শব্দে শব্দে কুরআন */
+.quran-box {
+    max-width: 1000px;
+    padding: 15px;
+}
+.quran-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.quran-head h2 {
+    margin: 0;
+}
+.quran-open-btn {
+    background: #008080;
+    color: #ffffff;
+    padding: 8px 15px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+}
+.quran-frame {
+    width: 100%;
+    height: 600px;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+}
+
+/* পূর্ণ-স্ক্রিন মোডে: ছোট টপ বার + বাকি পুরো জায়গা জুড়ে কুরআন */
+body.kp-focus #quran-section {
+    min-height: 0;
+    padding: 8px 3% 0;
+}
+body.kp-focus #quran-section .quran-box {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 205px);
+    height: calc(100dvh - 205px);
+    padding: 10px;
+    box-sizing: border-box;
+}
+body.kp-focus #quran-section .quran-head {
+    flex-wrap: nowrap;
+    margin-bottom: 8px;
+}
+body.kp-focus #quran-section .quran-head h2 {
+    font-size: 15px;
+}
+body.kp-focus #quran-section .quran-open-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+body.kp-focus #quran-section .quran-frame {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+}
+
+/* ভেতরে নিচে টানলে পুরো পেজ রিফ্রেশ হয়ে যাওয়া আটকায় */
+body.kp-focus {
+    overscroll-behavior-y: contain;
+}
