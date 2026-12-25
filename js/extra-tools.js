@@ -1447,3 +1447,76 @@ window.addEventListener('appinstalled', function() {
     hideInstallBanner(document.getElementById('kp-install-banner'));
     deferredInstallPrompt = null;
 });
+// ===== সুডোকু: কিবোর্ড সাপোর্ট (পিসির জন্য) =====
+document.addEventListener('keydown', function(e) {
+    var sec = document.getElementById('sudoku-section');
+    if (!sec || sec.style.display !== 'block') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // লেখার ঘর বা ড্রপডাউনে থাকলে কিছু করব না
+    var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+
+    if (typeof sdkGameOver === 'undefined' || sdkGameOver) return;
+
+    var key = e.key;
+
+    // বিরতি (Space)
+    if (key === ' ' || key === 'Spacebar') {
+        e.preventDefault();
+        toggleSudokuPause();
+        return;
+    }
+
+    if (sdkPaused) return;
+
+    // বাংলা সংখ্যাকে ইংরেজিতে রূপান্তর
+    var bnDigits = '০১২৩৪৫৬৭৮৯';
+    var bnIndex = bnDigits.indexOf(key);
+    if (key.length === 1 && bnIndex !== -1) key = String(bnIndex);
+
+    // নম্বর বসানো
+    if (/^[1-9]$/.test(key)) {
+        e.preventDefault();
+        var n = parseInt(key, 10);
+        var done = 0;
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                if (sdkUserGrid[r][c] === n && sdkSolution[r][c] === n) done++;
+            }
+        }
+        if (done >= 9) return;          // ৯টা পূর্ণ হয়ে গেলে আর বসবে না
+        inputSudokuNumber(n);
+        return;
+    }
+
+    // মুছে ফেলা
+    if (key === 'Backspace' || key === 'Delete' || key === '0') {
+        e.preventDefault();
+        eraseSudokuCell();
+        return;
+    }
+
+    // তীর চিহ্ন দিয়ে ঘর বদলানো
+    var moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (moves[key]) {
+        e.preventDefault();
+        if (sdkSelected.r === -1) {
+            selectSudokuCell(0, 0);
+            return;
+        }
+        var nr = Math.max(0, Math.min(8, sdkSelected.r + moves[key][0]));
+        var nc = Math.max(0, Math.min(8, sdkSelected.c + moves[key][1]));
+        selectSudokuCell(nr, nc);
+        return;
+    }
+
+    // N = পেন্সিল নোট, H = হিন্ট
+    if (key === 'n' || key === 'N') {
+        e.preventDefault();
+        toggleSudokuNotes();
+    } else if (key === 'h' || key === 'H') {
+        e.preventDefault();
+        useSudokuHint();
+    }
+});
