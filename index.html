@@ -158,7 +158,11 @@
                 <input type="number" id="timer-sec-input" min="0" max="59" placeholder="Sec">
                 <button onclick="setTimerDuration()" class="sw-pill-btn timer-set-btn">Set</button>
             </div>
-
+            <div id="timer-interval-area" class="timer-inputs" style="visibility: hidden;">
+                <span>🔔 Beep every</span>
+                <input type="number" id="timer-interval-input" min="0" step="any" placeholder="Off">
+                <span>min</span>
+            </div>
             <div class="sw-controls">
                 <button id="sw-start-btn" onclick="startPauseSw()" class="sw-pill-btn primary">Start</button>
                 <button id="sw-lap-btn" onclick="recordLap()" class="sw-pill-btn">Lap</button>
