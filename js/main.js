@@ -1102,6 +1102,8 @@ function setTimerDuration() {
     var minVal = parseInt(minInput ? minInput.value : 0, 10) || 0;
     var secVal = parseInt(secInput ? secInput.value : 0, 10) || 0;
     timerRemainingMs = (minVal * 60 + secVal) * 1000;
+    timerTotalMs = timerRemainingMs;
+    timerIntervalCount = 0;
     updateSwDisplay(timerRemainingMs);
 }
 
