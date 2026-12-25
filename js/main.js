@@ -1076,11 +1076,11 @@ function playIntervalBeep() {
                 var t = start + round * 1.25 + n * 0.32;
                 var osc = kpBeepCtx.createOscillator();
                 var gain = kpBeepCtx.createGain();
-                osc.type = 'sine';
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(notes[n], t);
                 // ঘণ্টার মতো: হঠাৎ শুরু, ধীরে মিলিয়ে যাওয়া
                 gain.gain.setValueAtTime(0.0001, t);
-                gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.9, t + 0.02);
                 gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
                 osc.connect(gain);
                 gain.connect(kpBeepCtx.destination);
