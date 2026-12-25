@@ -1204,6 +1204,12 @@ function startPauseSw() {
         if (swMode === 'timer') {
             kpPrepareAudio();
             readTimerInterval();
+                var ivEl = document.getElementById('timer-interval-input');
+            if (ivEl && ivEl.value !== '' && !timerIntervalMs) {
+                showToast('⚠️ ইন্টারভাল বন্ধ: ১০ সেকেন্ডের কম, অথবা মোট সময়ের সমান/বেশি।');
+            } else if (timerIntervalMs) {
+                showToast('🔔 প্রতি ' + (timerIntervalMs / 1000) + ' সেকেন্ড পরপর বিপ বাজবে');
+            }
             kpWakeLockOn();
         }
         swRunning = true;
