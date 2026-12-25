@@ -1062,12 +1062,14 @@ function switchSwMode(mode) {
     var tabSw = document.getElementById('sw-tab-stopwatch');
     var tabTm = document.getElementById('sw-tab-timer');
     var timerSetup = document.getElementById('timer-setup-area');
+    var intervalArea = document.getElementById('timer-interval-area');
     var lapBtn = document.getElementById('sw-lap-btn');
 
     if (mode === 'stopwatch') {
         if (tabSw) tabSw.classList.add('active');
         if (tabTm) tabTm.classList.remove('active');
         if (timerSetup) timerSetup.style.visibility = 'hidden';
+        if (intervalArea) intervalArea.style.visibility = 'hidden';
         if (lapBtn) lapBtn.style.display = 'inline-block';
     } else {
         if (tabTm) tabTm.classList.add('active');
