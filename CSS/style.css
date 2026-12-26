@@ -1793,3 +1793,9 @@ body.kp-focus {
     margin-bottom: 12px;
     text-align: center;
 }
+
+/* সরফ: পরামর্শ ও সতর্কতা */
+.sarf-suggest { text-align: center; margin: 0 auto 14px auto; }
+.sarf-suggest button { margin: 4px; padding: 6px 14px; border-radius: 20px; border: 1px solid #d2b4de; background: #f4ecf7; color: #4a235a; cursor: pointer; font-size: 15px; }
+.sarf-suggest button .sarf-ar { color: #4a235a; font-size: 20px; }
+.sarf-warning { text-align: center; color: #9a6700; background: #fff4ce; padding: 10px; border-radius: 8px; max-width: 850px; margin: 0 auto 12px auto; }
