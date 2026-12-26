@@ -18,9 +18,13 @@ function closeOtherBoxes(keepId) {
     });
 }
 
-// ১. আরবী ক্রিয়া রূপান্তর বা সরফ টেবিল (Qutrub + Apps Script API)
+// ১. আরবী ক্রিয়া রূপান্তর বা সরফ টেবিল
+// অভিধানের ক্রিয়া: নিজস্ব ইঞ্জিন (js/sarf-engine.js)। অভিধানে না থাকলে ব্যবহারকারী চাইলে Apps Script।
 var SARF_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwE8Sp-n0ouvw_IE3m9nnyd_wE0--NLZvZYOmuQ21X7wOtx8nKsJKwhqTXodQEunV0O/exec";
 var currentSarfData = null;
+var currentSarfNote = '';
+var sarfRequestId = 0;
+var sarfServerCache = {};
 
 function toggleSarf() {
     var sarf = document.getElementById('sarf-section');
@@ -49,22 +53,85 @@ async function fetchSarfTable() {
     if (!input || !area) return;
     var verb = input.value.trim();
     if (!verb) return;
+    var requestId = ++sarfRequestId;
+    currentSarfData = null;
 
-    area.innerHTML = "<p style='text-align:center; color:#8e44ad; font-size:17px;'>⏳ বাব শনাক্ত করা হচ্ছে এবং সকল সিগাহ তৈরি হচ্ছে...</p>";
+    if (!/^[\u0621-\u065F\u0670\u0671\u06A9\u06CC\s]+$/.test(verb)) {
+        area.innerHTML = "<p style='text-align:center; color:#c0392b;'>শুধু আরবী ক্রিয়াপদ লিখুন, যেমন: قَالَ</p>";
+        return;
+    }
 
+    area.innerHTML = "<p style='text-align:center; color:#8e44ad; font-size:17px;'>⏳ সিগাহ তৈরি হচ্ছে...</p>";
+    var dictionary = await loadDictionary();
+    if (requestId !== sarfRequestId) return;
+
+    var found = SarfEngine.find(verb, dictionary);
+    if (found.matches.length === 1) {
+        showSarfEntry(found.matches[0], found.suggestions);
+    } else if (found.matches.length > 1) {
+        area.innerHTML = sarfChoices('একই বানানে একাধিক ক্রিয়া আছে। কোনটি চাচ্ছেন?', found.matches.concat(found.suggestions));
+    } else {
+        area.innerHTML = sarfChoices(found.suggestions.length ? 'হুবহু পাওয়া যায়নি। আপনি কি এর কোনোটি বুঝিয়েছেন?' : 'ক্রিয়াটি এখনো অভিধানে নেই। অতীত কালের মূল রূপ হরকতসহ লিখে দেখুন।', found.suggestions) +
+            '<p style="text-align:center;"><button type="button" class="sarf-tab-btn" id="sarf-server-btn">সার্ভার থেকে দেখুন (যাচাই করা নয়)</button></p>';
+        document.getElementById('sarf-server-btn').onclick = function() { fetchSarfFromServer(verb); };
+    }
+}
+
+function sarfChoices(title, entries) {
+    var html = '<div class="sarf-suggest"><p>' + escapeHtml(title) + '</p>';
+    entries.forEach(function(e) {
+        html += '<button type="button" data-verb="' + escapeHtml(e.ar) + '" onclick="openSarfVerb(this.getAttribute(\'data-verb\'))">' +
+            '<span class="sarf-ar">' + escapeHtml(e.ar) + '</span> — ' + escapeHtml((e.bn || [])[0]) + '</button>';
+    });
+    return html + '</div>';
+}
+
+// তালিকা থেকে বেছে নেওয়া ক্রিয়া সরাসরি খোলে
+async function openSarfVerb(ar) {
+    var dictionary = await loadDictionary();
+    var entry = SarfEngine.verbList(dictionary).filter(function(e) { return e.ar === ar; })[0];
+    if (!entry) return;
+    document.getElementById('sarf-root-input').value = ar;
+    sarfRequestId++;
+    showSarfEntry(entry, SarfEngine.find(ar, dictionary).suggestions);
+}
+
+function showSarfEntry(entry, suggestions) {
+    var area = document.getElementById('sarf-result-area');
     try {
-        var reqUrl = SARF_SCRIPT_URL + "?action=sarf&q=" + encodeURIComponent(verb);
-        var res = await fetch(reqUrl);
-        var data = await res.json();
+        currentSarfData = SarfEngine.table(entry);
+    } catch (err) {
+        console.log("Sarf engine error:", err);
+        area.innerHTML = "<p style='text-align:center; color:#c0392b;'>এই ক্রিয়ার টেবিল তৈরি করা যায়নি।</p>";
+        return;
+    }
+    currentSarfNote = suggestions.length ? sarfChoices('কাছাকাছি বানানের আরেকটি ক্রিয়া:', suggestions) : '';
+    renderSarfTabs('madi-mudari');
+}
 
+async function fetchSarfFromServer(verb) {
+    var area = document.getElementById('sarf-result-area');
+    var requestId = ++sarfRequestId;
+    area.innerHTML = "<p style='text-align:center; color:#8e44ad; font-size:17px;'>⏳ সার্ভার থেকে আনা হচ্ছে...</p>";
+    try {
+        var data = sarfServerCache[verb];
+        if (!data) {
+            var res = await fetch(SARF_SCRIPT_URL + "?action=sarf&q=" + encodeURIComponent(verb));
+            data = await res.json();
+        }
+        if (requestId !== sarfRequestId) return;
         if (data && data.rows && data.rows.length > 0) {
+            sarfServerCache[verb] = data;
+            data.hasMajhul = true;
             currentSarfData = data;
+            currentSarfNote = '<p class="sarf-warning">⚠️ এই টেবিল স্বয়ংক্রিয় অনুমান, যাচাই করা নয়। ভুল থাকতে পারে।</p>';
             renderSarfTabs('madi-mudari');
         } else {
-            area.innerHTML = "<p style='color:red;'>ক্রিয়াপদটি বিশ্লেষণ করা যায়নি, আবার চেষ্টা করুন।</p>";
+            area.innerHTML = "<p style='color:red; text-align:center;'>ক্রিয়াপদটি বিশ্লেষণ করা যায়নি।</p>";
         }
     } catch (err) {
-        area.innerHTML = "<p style='color:red;'>সার্ভারের সাথে সংযোগ হতে সমস্যা হচ্ছে, ইন্টারনেট চেক করুন।</p>";
+        if (requestId !== sarfRequestId) return;
+        area.innerHTML = "<p style='color:red; text-align:center;'>সার্ভারের সাথে সংযোগ হতে সমস্যা হচ্ছে, ইন্টারনেট চেক করুন।</p>";
     }
 }
 
@@ -72,11 +139,14 @@ function renderSarfTabs(activeTab) {
     var area = document.getElementById('sarf-result-area');
     var d = currentSarfData;
     if (!d || !area) return;
+    var x = escapeHtml;
 
-    var html = '<div class="sarf-meta-banner">' +
-        '<strong>মূল ক্রিয়া:</strong> <span class="sarf-ar" style="font-size:22px;">' + d.verb + '</span> &nbsp;|&nbsp; ' +
-        '<strong>অর্থ:</strong> ' + d.baseMeaningBn + ' &nbsp;|&nbsp; ' +
-        '<strong>শনাক্তকৃত বাব:</strong> ' + d.baabName +
+    var html = currentSarfNote + '<div class="sarf-meta-banner">' +
+        '<strong>মূল ক্রিয়া:</strong> <span class="sarf-ar" style="font-size:22px;">' + x(d.verb) + '</span> &nbsp;|&nbsp; ' +
+        '<strong>অর্থ:</strong> ' + x(d.baseMeaningBn) + ' &nbsp;|&nbsp; ' +
+        '<strong>বাব:</strong> ' + x(d.baabName) +
+        (d.mudari ? ' &nbsp;|&nbsp; <strong>মুযারি:</strong> <span class="sarf-ar" style="font-size:20px;">' + x(d.mudari) + '</span>' : '') +
+        (d.masdar ? ' &nbsp;|&nbsp; <strong>মাসদার:</strong> <span class="sarf-ar" style="font-size:20px;">' + x(d.masdar) + '</span>' : '') +
         '</div>';
 
     html += '<div class="sarf-tabs">' +
@@ -99,23 +169,25 @@ function renderSarfTabs(activeTab) {
 
         d.rows.forEach(function(r) {
             html += '<tr>' +
-                '<td><strong>' + r.sigah + '</strong></td>' +
-                '<td class="sarf-ar">' + r.madi + '</td>' +
-                '<td style="color:#2c3e50; font-weight:500;">' + r.madiBn + '</td>' +
-                '<td class="sarf-ar">' + r.mudari + '</td>' +
-                '<td style="color:#1e8449; font-weight:500;">' + r.mudariBn + '</td>' +
+                '<td><strong>' + x(r.sigah) + '</strong></td>' +
+                '<td class="sarf-ar">' + x(r.madi) + '</td>' +
+                '<td style="color:#2c3e50; font-weight:500;">' + x(r.madiBn) + '</td>' +
+                '<td class="sarf-ar">' + x(r.mudari) + '</td>' +
+                '<td style="color:#1e8449; font-weight:500;">' + x(r.mudariBn) + '</td>' +
             '</tr>';
         });
     } else if (activeTab === 'amr') {
         html += '<thead><tr><th>হাজির সিগাহ (আদেশ)</th><th>আমর (আদেশসূচক ক্রিয়া)</th><th>বাংলা অর্থ</th></tr></thead><tbody>';
         (d.amr || []).forEach(function(a) {
-            html += '<tr><td><strong>' + a.sigah + '</strong></td><td class="sarf-ar" style="color:#b7950b;">' + a.word + '</td><td>' + a.bn + '</td></tr>';
+            html += '<tr><td><strong>' + x(a.sigah) + '</strong></td><td class="sarf-ar" style="color:#b7950b;">' + x(a.word) + '</td><td>' + x(a.bn) + '</td></tr>';
         });
     } else if (activeTab === 'nahi') {
         html += '<thead><tr><th>সিগাহ (ব্যাকরণগত রূপ)</th><th>নাহি (নিষেধসূচক ক্রিয়া)</th><th>বাংলা অর্থ</th></tr></thead><tbody>';
         d.rows.forEach(function(r) {
-            html += '<tr><td><strong>' + r.sigah + '</strong></td><td class="sarf-ar" style="color:#c0392b;">' + r.nahi + '</td><td>' + r.nahiBn + '</td></tr>';
+            html += '<tr><td><strong>' + x(r.sigah) + '</strong></td><td class="sarf-ar" style="color:#c0392b;">' + x(r.nahi) + '</td><td>' + x(r.nahiBn) + '</td></tr>';
         });
+    } else if (activeTab === 'majhul' && !d.hasMajhul) {
+        html += '<tbody><tr><td>এই ক্রিয়ার মাজহুল টেবিল এখনো যোগ করা হয়নি। উল্লেখ্য, অকর্মক ক্রিয়ায় (যেমন: বসা, যাওয়া) ব্যক্তিবাচক মাজহুল হয় না।</td></tr>';
     } else if (activeTab === 'majhul') {
         html += '<thead><tr>' +
             '<th>সিগাহ (ব্যাকরণগত রূপ)</th>' +
@@ -127,11 +199,11 @@ function renderSarfTabs(activeTab) {
 
         d.rows.forEach(function(r) {
             html += '<tr>' +
-                '<td><strong>' + r.sigah + '</strong></td>' +
-                '<td class="sarf-ar" style="color:#1e8449;">' + r.madiMajhul + '</td>' +
-                '<td style="color:#2c3e50; font-weight:500;">' + r.madiMajhulBn + '</td>' +
-                '<td class="sarf-ar" style="color:#1e8449;">' + r.mudariMajhul + '</td>' +
-                '<td style="color:#1e8449; font-weight:500;">' + r.mudariMajhulBn + '</td>' +
+                '<td><strong>' + x(r.sigah) + '</strong></td>' +
+                '<td class="sarf-ar" style="color:#1e8449;">' + x(r.madiMajhul) + '</td>' +
+                '<td style="color:#2c3e50; font-weight:500;">' + x(r.madiMajhulBn) + '</td>' +
+                '<td class="sarf-ar" style="color:#1e8449;">' + x(r.mudariMajhul) + '</td>' +
+                '<td style="color:#1e8449; font-weight:500;">' + x(r.mudariMajhulBn) + '</td>' +
             '</tr>';
         });
     }
