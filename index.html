@@ -176,7 +176,7 @@
     <!-- ক্রিয়া রূপান্তর বা সরফ টেবিল (Sarf Table) সেকশন -->
     <section id="sarf-section" class="dictionary-container" style="display: none;">
         <h2>🔄 আরবী ক্রিয়া রূপান্তর (Sarf Table)</h2>
-        <p>৩, ৪, ৫ বা ৬ অক্ষরের যেকোনো আরবী ক্রিয়াপদ লিখুন—স্বয়ংক্রিয়ভাবে সব সিগাহ ও অর্থ চলে আসবে</p>
+        <p>অভিধানের আরবী ক্রিয়াপদ লিখুন, সব সিগাহ ও অর্থ চলে আসবে (হরকতসহ লিখলে ভালো)</p>
         
         <div class="sarf-search-row">
             <input type="text" id="sarf-root-input" placeholder="যেমন: كَتَبَ , أَسْلَمَ , تَعَلَّمَ , اِسْتَغْفَرَ" dir="rtl" onkeypress="if(event.key==='Enter') fetchSarfTable()">
@@ -184,6 +184,8 @@
         </div>
 
         <div class="sarf-quick-chips">
+            <button onclick="quickSarf('قَالَ')">قَالَ (আজওয়াফ)</button>
+            <button onclick="quickSarf('دَعَا')">دَعَا (নাকিস)</button>
             <button onclick="quickSarf('كَتَبَ')">كَتَبَ (৩ অক্ষর)</button>
             <button onclick="quickSarf('عَلِمَ')">عَلِمَ (৩ অক্ষর)</button>
             <button onclick="quickSarf('أَكْرَمَ')">أَكْرَمَ (৪ অক্ষর)</button>
@@ -435,6 +437,7 @@
     </script>
 
     <script src="js/main.js"></script>
+    <script src="js/sarf-engine.js"></script>
     <script src="js/extra-tools.js"></script>
 </body>
 </html>
