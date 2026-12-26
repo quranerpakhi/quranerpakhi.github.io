@@ -1,10 +1,11 @@
-const CACHE_NAME = 'quraner-pakhi-v12';
+const CACHE_NAME = 'quraner-pakhi-v13';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './CSS/style.css',
   './js/main.js',
+  './js/sarf-engine.js',
   './js/extra-tools.js',
   './data/data.json',
   './data/dictionary.json',
